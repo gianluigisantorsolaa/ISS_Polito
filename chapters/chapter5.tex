@@ -240,9 +240,9 @@ Benefits of this proxy include:
 	      Since the server proxy is responding to the client, it can declare that it is a generic proxy without providing any information to the real software that implements the final server.
 	\item \textbf{SSL accelerator} (with unprotected back-end connections …):\\
 	      Reverse proxy can be the \underline{endpoint for SSL/TLS}. In that sense, it is an SSL accelerator because if the channel is terminated here, it is possible to place an HSM and then get the additional benefit that the traffic comes in clear after the TLS channel is terminated. This permits performing content inspection.
-	\item \textbf{Load balancer}
-	\item \textbf{Web accelerator} (=cache for static content)
-	\item \textbf{Compression}
+	\item \textbf{Load balancer} 
+	\item \textbf{Web accelerator} If there are many request from the same pages, we can save the request for the usual responses (=cache for static content)
+	\item \textbf{Compression} Especially when  the client is a smartphone we need to compress some datas
 	\item \textbf{Spoon feeding}:\\
 	      Gets from the server a whole dynamic page and feeds it to the client according to its speed, thus unloading the application server.
 \end{itemize}
@@ -274,7 +274,8 @@ Since web applications are widely used nowadays, there is an increasing number o
 \end{itemize}
 
 The most widely known and used WAF is \textbf{ModSecurity} (opensource project), which is a plugin for Apache and NGINX (representing 5\% and 30\% of worldwide HTTP servers). ModSecurity is so popular that OWASP (Open Web Application Security Project) has developed a specific \textbf{ModSecurity Core Rule Set} \textbf{(CRS)}. This means that \ul{OWASP studied the most frequent and well-known attacks and wrote a set of rules that permit ModSecurity to detect and drop those attacks}.
-
+%TODO
+OWASP ModSecurity Core Rule Set
 
 % TODO: consider renaming/removing this section, or place it somewhere else
 \section{Architectures}
@@ -287,7 +288,7 @@ The most widely known and used WAF is \textbf{ModSecurity} (opensource project),
 	\caption{"Packet filter" architecture}
 \end{figure}
 
-The core concept is to equip the switching element with filtering capabilities. Typically, since this is a Layer 3 (L3) network device, the kind of filtering it can perform is at the IP and upper levels, implementing a packet filter. The advantage of this architecture is that if implemented with a router then it's a "\textit{screening router}" and there is no need for dedicated hardware. Moreover, since this filter does not address the application level in any way, there is no need for a proxy, and hence, there is no need to modify the applications. It is a simple, easy, cheap, and... \textit{insecure} solution since the kind of controls it can make are very trivial, usually based on protocols, ports, and addresses. One final drawback is that the router is a single point of failure, meaning that a bug could allow the attacker to bypass the control and access the internal network.
+The core concept is to equip the switching element with filtering capabilities. Typically, since this is a Layer 3 (L3) network device, the kind of filtering it can perform is at the IP and upper levels, implementing a packet filter. The advantage of this architecture is that if implemented with a router then it's a "\textit{screening router}" and there is no need for dedicated hardware. Moreover, since this filter does not address the application level in any way, there is no need for a proxy, and hence, there is no need to modify the applications. It is a simple, easy, cheap, fast, and... \textit{insecure} solution since the kind of controls it can make are very trivial, usually based on protocols, ports, and addresses. One final drawback is that the router is a single point of failure, meaning that a bug could allow the attacker to bypass the control and access the internal network.
 
 \subsection{"Dual-homed gateway" architecture}
 
@@ -312,6 +313,9 @@ The big problem with this solution is its rather \underline{inflexibility}. Even
 	\caption{"Screened host" architecture}
 \end{figure}
 
+%TODO
+There is a switch where some of the header protocol passes throught the Packet filter and the Gateway before. If the gateway send the packet back to the filter, that means that the protocol is accepted, then the gateway is filtering (with for example a antivirus)
+%ENDTODO
 
 Improving the "dual-homed gateway" architecture means avoiding the bottleneck at the gateway. In the "screened host" architecture, the packet filter is also connected to the internal network, but there is also the gateway, which is connected to the packet filter. This arrangement allows packets that do not need a double-check to be directly forwarded to the internal network. However, it reintroduces the problem of a \underline{single point of failure} in the packet filter, and a \ul{double line of defense is implemented only for those packets that need to be processed more in-depth}.
 
@@ -351,6 +355,7 @@ In this solution, one packet filter is connected to the external network, while 
 In this scheme (Figure \ref{fig:screened-subnet}), there is \textbf{a network that is completely decoupled from both the external and the internal network} (highlighted in red in the figure): this is called the \textbf{DMZ} (\textit{De-Militarized Zone}).
 Typically, the DMZ is not only home to the gateway but also to other hosts, such as public servers (e.g., web servers or remote access systems). This implies that public servers should be placed in the DMZ. This solution is more expensive than the others because it is more complex.
 
+
 \subsubsection{"Screened Subnet" Architecture (Version 2)}\label{chap:screened-subnet-v2}
 
 \begin{figure}[h]
@@ -371,7 +376,7 @@ The components of the previous solution are software modules inside a single ele
 
 Despite these considerations, many companies tend to implement this solution because it provides numerous functionalities while keeping costs limited, and the management is simple due to having only one interface for overseeing everything. Some companies claim to have implemented a \textit{"four-legged firewall"} or a \textit{"five-legged firewall"}: the number of legs comes from having multiple interfaces toward the internal network or from deploying multiple DMZs. Each one can be assigned to a different department of the company, mostly for administrative decisions.
 
-
+\textbf{IMPORTANT: ONE OF THOSE ARCHITECTURE WILL BE ASKED AT THE EXAM}
 \section{Local/personal firewall}
 
 Until now, we discussed the network firewall, which is a filter situated between two networks (internal and external). However, this kind of firewall faces a problem with HTTPS, as channels are encrypted, making it difficult to inspect packets.
@@ -462,7 +467,7 @@ An Active IDS always has someone who looks at IDS statistics. This is necessary 
 
 	\item \textbf{Director:}
 	      \begin{itemize}
-		      \item Coordinates the work of all sensors;
+		      \item Coordinates the work of all sensors; (We can understand more if we watch all the works passing trought all the sensors)
 		      \item Manages the security database (e.g., statistics, attack signatures);
 	      \end{itemize}
 

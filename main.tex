@@ -16,6 +16,7 @@
 \usepackage{ifthen}              % Conditional content
 \usepackage[top=2cm, bottom=2cm, left=1.5cm, right=1.5cm]{geometry} % Page margins
 \usepackage{colortbl}
+\usepackage{longtable}
 \hypersetup{hidelinks} %Hide red lines containers
 \newtcolorbox{nota}[1]{colback=yellow!5!white,colframe=yellow!75!black,fonttitle=\bfseries,title={#1}} %For simply notes
 \graphicspath{{./images/}} % Path for images
@@ -88,7 +89,10 @@
 \def\slides{slides/07_schannels.pdf}
 \include{chapters/chapter7}
 
-\setcounter{chapter}{8} % Reserving chap8
+\def\slides{slides/08_emailsec.pdf}
+\include{chapters/chapter8}
+
+\setcounter{chapter}{8} % Theory ends with chapter 8 (e-mail security)
 
 \part{Social Engineering}
 \include{chapters/chapter_social_engineering}

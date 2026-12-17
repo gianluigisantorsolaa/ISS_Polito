@@ -15,7 +15,7 @@ The aim is a better interpretation of an incident than the ones produced by ster
 \end{nota}
 
 \begin{nota}{A method for the reader}
-	The chapter follows the order in which the concepts are needed. It starts from the request, then introduces the notion of context, the formal record used to organise an incident, the concepts of status, role and authority, the notions of expectation and social norm, and the idea of the definition of the situation. Two security cases are then reconstructed using these tools, followed by a case outside cybersecurity, the Challenger launch decision, which brings organisational culture, deviation and trust into the analysis. The chapter ends with the principles of influence that explain why some requests are accepted more easily than others.
+	The chapter follows the order in which the concepts are needed. It starts from the request, then introduces the notion of context, the formal record used to organise an incident, the concepts of status, role and authority, the notions of expectation and social norm, and the idea of the definition of the situation. Two security cases are then reconstructed using these tools, followed by a case outside cybersecurity, the Challenger launch decision, which brings organisational culture, deviation and trust into the analysis. After the principles of influence that explain why some requests are accepted more easily than others, the chapter closes with a retail incident investigated under missing information, and with a taxonomy of social engineering attacks.
 	
 	Each concept is introduced through an example from everyday university life before it is applied to a security case. The aim is not to memorise labels, but to be able to recognise each concept in a new situation and to use it to make an explanation more precise.
 \end{nota}
@@ -722,20 +722,233 @@ In attacks, scarcity shortens the time available for checking. An offer that adv
 
 Scarcity also acts on time and attention. In an analysis, time is often the first resource that is missing, and routine the second: requests are confirmed on autopilot, without checking the number that was already available. Experience does not protect against this: senior people can become negligent, and attention to routine requests drops. Case A shows the same pattern: the request asked for speed and secrecy, and the subsidiary probably had no procedure for such a strange request.
 
+\section{The retail incident: investigating with missing information}
+
+The last case of the chapter is a real incident that affected a large retailer, reconstructed only from public material: the company's own communications and the evidence given to a parliamentary committee. In professional life an analyst may receive reserved or even top-secret documents. Here the restriction to public sources is deliberate: it reproduces the position in which many investigations begin, with little information and the awareness that there is much more to know. The complications of the case come precisely from what is missing, and this is what makes it useful.
+
+\begin{casehistory}{Retail incident}
+	According to the later account of the retailer's chair, the intruders first gained access on Day 1. On Day 3 the retailer detected the intrusion late in the afternoon, and its crisis team met that evening. On Day 6 the retailer made the incident public. On Day 7 the shops were open and customers could order online, but contactless payments were unavailable and customers could not collect online orders in store. On Day 9 the retailer paused new online orders, while customers could still browse the catalogue. In a later hearing the chair described impersonation: the intruders had presented themselves as someone else, and a third party had been involved in the point of entry, although the public testimony leaves that party's role unclear. A later company report explained that warehouse management systems had been disconnected as part of the response to the attack, and linked the pause in online orders to that disconnection. Manual processes supported continued trading and the shops remained open. The services were discontinued and then slowly reactivated, refund policies were activated immediately, and the issues of online and physical shops were tackled in different ways to mitigate the impact.
+\end{casehistory}
+
+\subsection{Starting from a blank board}
+The first question is what can be written on a blank board with almost no information.
+
+\begin{nota}{Notes}
+	For example, a customer who wants to buy a jacket from the retailer's website can still browse the catalogue and visit a shop, but learns that the retailer has paused its online shopping functions and cannot take orders. What could one confidently put in a report that afternoon?
+\end{nota}
+
+Very little. One may suppose that something severe and abrupt must have happened to push the company to pause a strategic function of its activity, but with so little information it is difficult to say anything more. The first step of the analysis is to accept this condition rather than to fill it with guesses.
+
+\subsection{The timeline}
+In an uncertain environment the analyst's first ally is the timeline. Each item should be recorded with a date, a brief description, the sources on which the description is based, and a note on what is missing to go further.
+
+The incident became public on Day 6. This is not unusual: many social engineering incidents are discovered months or years after the intruder entered a property. Six days are a long time compared with the speed of events online, but they are not a record. In the first days the intrusion was not clear even to the victim itself. From Day 7, strategic functions of the target, in both its digital and its physical environments, became unavailable or stopped working properly.
+
+The timeline must also record the target's own actions, because the target did something, and did it at precise moments. It paused some activities. It may have issued press releases, emails or messages on its website to explain what was happening: why payments were not working even in physical stores, or why customers who had completed orders before the incident was discovered received an email saying that their order should be considered void and would be refunded. Each of these communications is both an action and a source.
+
+\subsection{Later testimony}
+The dates of Day 1 and Day 3 were not known from outside: they emerged later, in a hearing, from the account of the chair, a very important person in the company. This is not a live report of what was happening, but an ex-post reconstruction of what the victim was able to establish from the evidence of the damage and of the attack itself. The question it raises is what anyone at the retailer knew on Day 1.
+
+In this position, the analyst should ask to be told, in as much detail as possible, when, by whom and in which way the incident was discovered within the company. All these details should be recorded, and the declarations should be supported, where possible, by documents and logs that prove what is being said.
+
+\subsection{Inside and outside: levels of secrecy}
+The case presents a ``sliding doors'' situation: the analyst may be inside or outside the incident. From the outside, the public account is the maximum one can obtain. The official reports published by the UK Parliament show that the details of the attack strategy were not disclosed in the hearing and were not made public, but they were reported to law enforcement and to the institutions responsible for cybercrime and cyber defence. The information, therefore, is not missing: it has different levels of secrecy. A professional in cybersecurity engineering will often be in a position to know much more than what is public.
+
+\begin{nota}{Notes}
+	For example, a member of a parliamentary hearing committee, acting as a representative of the people, could ask the company to say more about the request. The answer might be a refusal: the authorities already know, the information will not be made public, it is not useful here, it could even be counterproductive. Even so, the committee should also ask how the breach was possible.
+\end{nota}
+
+\subsection{Filling the record}
+As in the Challenger case, some data are available, but not all of them. The record $R_i = (q_i, C_i, a_i)$, where $i$ is the recipient at the selected moment, shows where the gaps are.
+\begin{description}
+	\item[$q_i$.] What was the recipient asked to do? The content of the request remains unspecified in the public testimony, but confidential documents certainly contain the answer. The original exchange would allow the analyst to identify the request and its addressee.
+	\item[$C_i$.] What information was available to the recipient at the time? There is a later account of impersonation, but which details the recipient saw or heard remains open. A contemporaneous message or an account from the recipient could help.
+	\item[$a_i$.] What did the recipient actually do? Entry was reported, but the individual action that enabled it remains unestablished in these sources. An action record tied to the exchange could connect request and response.
+\end{description}
+
+Where information is missing, the analyst takes note that it is missing. The next step is to ask what the original exchange could reveal about the request and its accuracy, and what one would expect to find if access were granted to the reserved documents, or to the people whose interviews would reveal details not yet public. The analyst should not merely wait to react to new evidence, but be prepared for different scenarios.
+
+The analyst should also consider how much information is available to the actors from whom information is collected. What an actor is likely to know does not depend on personal characteristics, but on roles and social positions within the organisation or its environment. Expectations can be attached to those roles, and the analyst can become rationally suspicious. Is this role under pressure? Does its utility function make it strategic to tell the truth, to hold it back, to omit something, or to downplay actions, procedures and non-codified routines that may have been followed and may have played a role in the incident?
+
+\subsection{A claimed identity: three dimensions}
+The chair's account of impersonation can be examined along three dimensions, which bring together several concepts of this chapter.
+\begin{description}
+	\item[Position and role.] Which position was claimed, and what would someone in that role normally be expected to request? Position and role are different concepts, but together they form the \emph{social network} dimension.
+	\item[Authority.] What evidence would show that the recipient gave weight to the apparent source's expertise or standing? Authority is one of Cialdini's principles, so this is a psychological, or psychosocial, dimension.
+	\item[Authorisation.] What mandate would cover this particular request? This dimension concerns social, political and economic power, as in the discussion of epistemic authority.
+\end{description}
+
+Impersonation can be established in several ways. Empirically, it is shown when someone pretended to be someone else and the real person can demonstrate that it was not them. The social network dimension adds another route: every position in an institution or a company leaves traces that confirm that position and role, and these traces can be checked. The authority principle allows an indirect inference: the attacker selected that very position because they were confident that impersonating it would bring the status and authority that come with it.
+
+The third dimension raises a question already met in Case A: even admitting, without confirming, that the lawyer was real and not an impersonated figure, was the lawyer authorised to make such a request? The relation can be written as
+\[
+\mathit{prop} \not\Rightarrow \mathit{Authorised}(q),
+\]
+where $\mathit{prop}$ is the proposition that the person named actually made request $q$, and $\mathit{Authorised}(q)$ means that $q$ falls within the relevant mandate. That the request came from the person named does not imply that it was authorised.
+
+Analysing authorisation means defining the perimeter of the authority that comes with a role and a position. In the language of engineering, this is equivalent to finding the domain of a function: logically, it is precisely the same operation. Where is the function ``I have the authority to do the following list of things'' valid, and where does it not exist?
+
+\begin{nota}{Notes}
+	For example, documentaries and series about accidents in civil aviation or in large energy plants show that, in these investigations, one of the first steps after establishing the timeline, gathering the evidence and listing what is missing and what is valid, is to define the perimeter of the authority attached to each actor involved in the incident.
+\end{nota}
+
+\subsection{Who knew what}
+Epistemic asymmetry suggests two further questions: who knew what, and who could check the safety of the system, and how? At the time of the contact, one asks which identity details each party knew, which party could check them, and whether a significant knowledge advantage in a particular domain existed; that advantage is a hypothesis to investigate. From the investigator's desk, later testimony identifies impersonation, but what the recipient recognised at the time is a separate question.
+
+When social engineering attacks are addressed at the organisational level, the organisation is often treated as a single body. It is not. The more complex an organisation is, the more diverse its roles and the people who play them. Epistemic asymmetry is everywhere once things become more complicated than drinking a glass of water, and a large university is full of it: none of its members knows all the complex processes that make such an organisation work at every moment, beyond the small part they experience directly or indirectly. This is not a criticism; it is how complex organisations work.
+
+\begin{nota}{Notes}
+	For example, a researcher who runs a study involving schools masters the theory and the analytical and empirical parts of the research. But making a contract with a school, treating participants who are under eighteen and cannot be considered adults, and handling the privacy of the data are matters on which the legal affairs office knows more. That is why such an office exists.
+\end{nota}
+
+Inquiring into epistemic asymmetry is therefore not a judgement. It means understanding who should have known what, and what they should have done to keep the system safe, if they had that responsibility.
+
+\subsection{Service analysis: what an online order depends on}
+The practical part of the analysis is the premise for translating it into operational suggestions and concrete changes to the organisational procedures that did not work when the incident happened. It requires reconstructing the functions that the attack jeopardised, either because they were targeted directly or because they were put on idle to mitigate the impact of the attack.
+
+A customer connects online, browses a shop, fills a cart, and sometimes buys. At that moment, on the other side of the screen, a company enters into a contract and is expected to fulfil it. Fulfilment can be modelled as a chain in which each arrow reads ``depends on'': accepting an order is a commitment to fulfil it; fulfilling the order means locating, picking and dispatching the item; and this work depends on warehouse work and systems, because people need usable stock and order information. The sequence describes fulfilment work in general. Today, fulfilling an online order requires a powerful system of logistics, redundancies, delivery, stock management, customer service and tracking. Hitting one small element that connects all these systems can be enough to make the whole collapse or start malfunctioning.
+
+\subsection{Two possible explanations of the disruption}
+The key question is what made the service stop. Two explanations are possible, and both could apply:
+\begin{itemize}
+	\item \textbf{disruption before containment}: an operational failure caused by the attack might already have affected fulfilment;
+	\item \textbf{disruption during containment}: taking a system offline for protection might have interrupted the service.
+\end{itemize}
+
+The retailer later explained that its warehouse management systems had been disconnected as part of the response to the attack, and linked the pause in online orders to that disconnection, while manual processes supported continued trading in the shops.
+
+The answer may matter less for protecting the system than for its legal, economic and reputational consequences. Saying that the attack crashed the system is very different from saying that the company took some functions down to prevent a collapse, and that the system was only minimally affected. Incidents come with protests, conflicts, legal controversies and refund policies, and a company can be sued for the malfunction of its systems: the moment someone buys something, even before the goods reach the buyer, there is a contract.
+
+The expertise of cybersecurity engineers can therefore serve not only the technical reconstruction and the future protection of a system. Engineers may act as consultants helping a court decide who is responsible for an incident, for the failure to fulfil a contract, or for the exposure caused by the theft of personal data. Today's attacks are so impactful, and usually so large and pervasive, that they easily become national or international security issues. Reconstructing the chain of events, and the functions and services that were disconnected, broken or suspended, is as relevant as technical consultancy, and relevant in itself.
+
+\subsection{What the investigation can say}
+The conclusions of the analysis can be summarised under three headings.
+\begin{description}
+	\item[Entry.] The chair reported impersonation. The original request and the recipient's response remain open.
+	\item[Impact.] The retailer linked the pause in online orders to a protective disconnection. Shops continued trading with the support of manual processes.
+	\item[Evidence to seek.] The original exchange, together with an action record, could help explain entry. Order and system records could date any earlier failure.
+\end{description}
+
+Three things must be kept apart: what the actors involved in the incident have said; what can be said, with different levels of solidity, from the empirical evidence (documents, interview transcripts and so on); and what the analyst thinks might be a reasonable explanation to fill the gaps. These are three different things, and they cannot be mixed without critical attention. In the Challenger case, for instance, there was no evidence that senior roles pressured junior roles in order to obtain the clearance. Such a claim remains a conjecture until testimonies are gathered that prove solid, consistent and empirically testable: something more than an opinion.
+
+\section{A taxonomy of social engineering attacks}
+
+The little that is known about the entry in the retail incident (impersonation, and the involvement of a third party) is a starting point for classifying attacks more systematically than by describing them one by one. The literature on this subject is large (Krombholz et al., 2015; Mouton et al., 2014; Syafitri et al., 2022), and no classification is indisputable. A classification is a convenient way to orient oneself in a growing set of cybercriminal activities. In science it is called a \emph{taxonomy}: a way of classifying items according to one or more criteria. The taxonomy proposed here uses three criteria: the channel of the contact, the target selected, and the technique that makes the encounter work.
+
+\subsection{The channel: how did the contact take place?}
+The first criterion is how the contact happened. There are two possibilities, each with different strategies.
+\begin{itemize}
+	\item \textbf{In person}: a conversation under a pretext; a physical passage, as in tailgating; an object encountered, as in physical baiting.
+	\item \textbf{At a distance}: an email or chat carrying a deceptive message; an SMS (smishing) or a voice call (vishing); a website or app with a deceptive interface, including fabricated websites and mobile apps.
+\end{itemize}
+At a distance, almost every means the cyber sphere uses to put things and people in communication can become a channel. One incident can involve several contacts, and real attacks often combine more than one of these strategies.
+
+\subsection{The target: who was selected?}
+The second criterion is the target. \emph{Phishing} is an umbrella term: a message or interface posing as a trusted source seeks disclosure or another security-relevant action, in an attempt to catch a target by deceiving it. Within it, one can be more precise.
+\begin{itemize}
+	\item \textbf{Broad distribution}: a phishing message sent widely, in an unspecified way.
+	\item \textbf{Selected target}: \emph{spear phishing} addresses a selected person or group, with a strategy tailor-made for that target.
+	\item \textbf{Senior or high-profile target}: \emph{whaling} is a form of spear phishing aimed at senior or top roles in an organisation, company or institution. The label describes the target.
+\end{itemize}
+Case A, discussed from the beginning of this chapter, is an example of whaling, a kind of attack that is happening more and more often.
+
+\subsection{The technique: what makes the encounter work?}
+The third criterion asks how an attack might succeed.
+\begin{description}
+	\item[Impersonation.] A person claims someone else's identity or affiliation.
+	\item[Pretexting.] An invented situation gives a request an apparently legitimate reason, so that it appears indisputable.
+	\item[Baiting.] An enticing object or offer prompts a security-relevant action.
+	\item[Quid pro quo.] A benefit is offered in exchange for information, access or an action.
+	\item[Reverse social engineering.] The person is induced to seek help from an apparently legitimate source. The attacker does not approach the target, but creates the conditions for the target to ask for help or cooperation, and waits to receive them.
+	\item[Tailgating.] Someone follows an authorised entrant into a controlled area without authorisation.
+\end{description}
+
+Quid pro quo is as old as humanity. Many civilisations still use exchange to minimise conflict and maximise cooperation, and it rests on the norms and expectations discussed earlier in this chapter.
+
+\begin{nota}{Notes}
+	For example, a piece of free software used by many operating systems was maintained without pay by a volunteer. After two years of friendship and cooperation, an attacker who had gained the maintainer's trust changed the code in a malicious way, creating serious security problems for many systems. Several of Cialdini's principles helped the attacker, but the relationship can also be read as a quid pro quo: I help you, you give me more and more confidential access to the system, and I exploit that opportunity.
+\end{nota}
+
+\subsection{Messages, permissions and media}
+Vocabulary tries to keep up with the growing number of technologies and tools that can be abused to attack a digital property.
+\begin{description}
+	\item[Quishing.] A QR code directs someone towards a phishing destination.
+	\item[Business email compromise.] A fraudulent email appears to come from a trusted contact and requests an action, such as a payment.
+	\item[Thread hijacking.] A fraudulent message is inserted into an existing email conversation.
+	\item[MFA fatigue.] Repeated authentication prompts put pressure on the account holder to approve one: the attacker keeps sending requests until the person gets bored or exhausted, lowers their guard and approves.
+	\item[Consent phishing.] A deceptive request seeks permission for an app to access data or services.
+	\item[AI-assisted impersonation.] Synthetic voice, images or video lend support to a claimed identity. Impersonation implemented through generative artificial intelligence is increasingly common.
+\end{description}
+
+\subsection{Where the boundary falls}
+Some related patterns sit at the boundary of social engineering, and the question is whether there is evidence of human involvement.
+\begin{description}
+	\item[Scareware.] A false security warning pressures someone to take an unsafe action.
+	\item[Shoulder surfing.] Someone observes a screen or an input to obtain private information.
+	\item[Dumpster diving.] Someone recovers information from discarded material.
+	\item[Watering-hole compromise.] A site that a group already visits is compromised. Whether someone was induced to act is a separate question.
+\end{description}
+
+Some of these attacks were not born in the digital era. Dumpster diving has long been used in investigations and frauds in the physical world: it literally means putting one's hands into the trash to retrieve personal information from documents and objects. It can amount to a violation of someone else's privacy.
+
+\begin{nota}{Notes}
+	For example, the contents of a household's waste can reveal many habits and routines of its private life. The same holds in the cyber sphere: for a general user, emptying the recycle bin means that a file is gone, but it is not. There are different ways to erase a hard disk, and they do not all offer the same level of security.
+\end{nota}
+
+\subsection{Classifying the retail contact}
+Returning to the evidence of the retail incident, impersonation is supported by the testimony. Other labels would need more: calling it vishing would require evidence of phishing by voice, and calling it whaling would require evidence of targeted phishing directed at a senior or high-profile person. A label is a conclusion, and like any conclusion it must be supported by evidence.
+
+\section{Doing a thesis: working with the unknown}
+
+The analysis of social engineering can also become the subject of a dissertation that joins the technical side of cybersecurity with the social one. A possible starting point is something one would like to understand, for example how the retailer explained the disruption to its customers as its public account developed. The material to examine could be the dated company updates, compared with the later testimony. A first conversation with a supervisor can start from the documents and from a curiosity that one cannot yet quite put into words.
+
+Working hard on a thesis is worthwhile even today, when tools such as Claude and ChatGPT are ready to help. The point is not to avoid them, but to use them in a conscious and profitable way. The thesis remains probably the most important event in a student's career, for several reasons.
+
+The first reason is practical. However many team projects one has completed, a thesis forces one to struggle with one or more problems and to solve them mostly alone. This is the daily routine of any professional field, academia included: sometimes one problem has not yet been solved when three more arrive.
+
+What makes this different from any other adult experience of problem solving is the strategy: science and the scientific method. A thesis requires reading papers, understanding how science shares knowledge across the world, learning how to read and understand the literature, and taking good practices from comparable projects. The literature must then be presented in a few pages, but not as an encyclopaedia entry: the most common mistake is to summarise the literature as if preparing for a written exam. The word \emph{doctor} comes from Latin and refers to someone who knows a lot. Knowing a lot requires reading a lot, but also digesting new content and rearranging it according to one's own perspective, aims and objectives, and according to what will be done in the empirical part of the thesis: the data retrieved and analysed, the experiments run, the prototypes built.
+
+Even for those who leave academia after the degree, this experience with the unknown is unique. In the era of artificial intelligence it is also the way to drive artificial intelligence more often than one is driven by it. Being driven is unavoidable to some extent; the point is to minimise it, to stay strong, and to remain an agent in the relationship with AI, not the opposite.
+
+Whatever the topic, the supervisor, the time it takes, or the number of times some parts must be rewritten, it is the process that counts, and that remains after ten, twenty or twenty-five years. By then many teachers, colleagues and contents studied today will have been forgotten, and that is normal. One can still be a good professional, because the process becomes so much part of who one is that it turns invisible, like water for a fish. The water still exists: it is so much part of the toolbox that one does not need to see it and think about it in every professional decision.
+
+\section{Beyond the module}
+
+A module on social engineering can also teach something beyond its technical and analytical content. A sentence by Blaise Pascal summarises it: ``And thus, being unable to make what is just strong, we have made what is strong just'' (\emph{Pens\'ees}, fragment 298). The sentence is about justice and power, and its first part raises a question that will accompany anyone who becomes an expert: how does one give strength to something one believes is just?
+
+Some cybersecurity engineers will become top players in recognising what is technically happening in an incident, the best in the room at it. The question is how they will deal with the other people in the room, especially those who do not have their knowledge. Even in a situation of epistemic asymmetry, people require respect and understanding, and they need to be included and accepted.
+
+\begin{nota}{Notes}
+	For example, in a group project one member may have worked hard, perhaps harder than another member who does not understand something. Being upset is legitimate, and nobody is perfect. Without giving up a legitimate and educated expression of that feeling, one can also decide to spend a minute talking to the other person. That minute is worth something, whether or not it makes the slightest difference to the final mark. It is also an exercise of agency, in the sense discussed for the Challenger case.
+\end{nota}
+
+Marks count a lot in a performative context such as today's social media society. There will also be times when one has put a great deal into something and has very little to show for it, and asks whether it is worth it. In those moments nobody is alone: classmates, family, friends and teachers are there, and these things can be said to one another. University is a community of adults studying, researching and learning together.
+
+The wish that closes the module follows from Pascal's sentence: to find the strength to give what one believes is just a chance in the world, through one's own person, and the serenity to recognise that one may have done something worthwhile long before seeing what came of it. Trust, the concept that runs through this whole chapter, is also what makes such a community possible.
+
 \clearpage
 
 \section{Summary}
 
 The sociological toolbox developed in this chapter can be summarised in the following concepts.
 
-\begin{table}[htbp]
-	\centering
+\begingroup
 	\small
 	\renewcommand{\arraystretch}{1.2}
-	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+		\caption{Concepts of the sociological toolbox for social engineering.}\label{tab:se-concepts}\\
 		\arrayrulecolor{black!70}\hline
 		\textbf{Concept} & \textbf{Use in the analysis} \\
 		\arrayrulecolor{black!20}\hline
+		\endfirsthead
+		\arrayrulecolor{black!70}\hline
+		\textbf{Concept} & \textbf{Use in the analysis} \\
+		\arrayrulecolor{black!20}\hline
+		\endhead
+		\arrayrulecolor{black!20}\hline
+		\multicolumn{2}{r}{\footnotesize\emph{Continued on the next page}} \\
+		\endfoot
+		\endlastfoot
 		\textbf{Request} ($q$) & What is being asked. Different requests are not interchangeable. \\
 		\hline
 		\textbf{Context} ($C$) & What the recipient had available, seen from the recipient's perspective. \\
@@ -803,10 +1016,29 @@ The sociological toolbox developed in this chapter can be summarised in the foll
 			\textbf{Trust in expert systems} & Trust given by default to systems whose working we do not see or control. \\
 			\hline
 			\textbf{Terroristic cyber attack} & An attack whose aim is to erode trust in an expert system, rather than only to steal. \\
+			\hline
+			\textbf{Levels of secrecy} & Information that is not public is not necessarily missing: it may be held by authorities or in reserved documents. \\
+			\hline
+			\textbf{Perimeter of authority} & The domain within which a role is entitled to make a request; $\mathit{prop} \not\Rightarrow \mathit{Authorised}(q)$. \\
+			\hline
+			\textbf{Taxonomy of attacks} & A classification by channel, target and technique. \\
+			\hline
+			\textbf{Phishing, spear phishing, whaling} & Broad deception; deception tailored to a selected target; spear phishing aimed at senior roles. \\
 		\arrayrulecolor{black!70}\hline
-	\end{tabular}
-	\caption{Concepts of the sociological toolbox for social engineering.}
-	\label{tab:se-concepts}
-\end{table}
+	\end{longtable}
+\endgroup
  
 The method follows a simple sequence. First, identify the requests and the records they generate. Second, for each record, reconstruct the context available to the recipient at the time. Third, identify the positions, roles and expectations that give the request its weight. Fourth, check which parts of the explanation are supported by evidence, and which are conjectures. Finally, make the limits of the explanation visible, and say which information would be needed to go further. A good analysis does not claim to know everything; it shows clearly what it knows, what it infers and what it still has to establish.
+
+
+\begin{nota}{Information about the exam}
+	\begin{itemize}
+		\item \textbf{Mock exam}: a whole-course simulation is scheduled for 7 January 2027, 08:30--10:00. Most information on the exam is given after the winter holidays.
+		\item \textbf{Structure}: two open-ended questions on social engineering, each marked out of 10. One question is based on the theory and the concepts; the other is usually a short case study, described in a few lines or up to one page, to which the method has to be applied freely. At least one of the two questions asks to apply the method.
+		\item \textbf{Weight}: this part counts for 25\% of the overall ISS grade, in proportion to its share of teaching hours. A score of 20 is not added to the total, but weighted as one quarter.
+		\item \textbf{Applying the method}: locate the action (the actor and the moment under examination); build the account (use the evidence in the case to explain the request, the available context and the action, and follow a relevant impact when the question asks for it); state the limit (if a step is open, say which evidence would allow a decision).
+		\item \textbf{Evaluation}: unlike other parts of the ISS exam, there is no single valid solution, but not every answer is valid or worth the same score. The evaluation is generous, for two reasons. First, the subject is new to engineering students: the generosity is a form of academic recognition of the extra effort made to leave one's routine and comfort zone, not a moral favour. Second, social interactions are not rigid, and there are many ways to reach a solution, both in the analysis and in the consultancy part. Answers are read without prejudice, and with curiosity about how the method is applied to the case.
+		\item \textbf{What loses points}: not knowing the slides or the formalisation $R_i = (q_i, C_i, a_i)$; inventing elements that are neither in the material nor in the literature (an answer outside the basics of the subject is not originality, but unawareness of the matter); presenting a conjecture as information, without declaring a hypothesis or the missing data. A single mistake does not bring an answer from 10 points down to 1, and a single missing element matters only if it is macroscopic.
+		\item \textbf{After the exam}: corrected tests can be viewed and discussed with the instructors, who are available to comment on any doubt. Comparing answers with classmates is discouraged: a part that a classmate included and you did not is no proof of a lower grade, and the comparison only adds useless anxiety.
+	\end{itemize}
+\end{nota}

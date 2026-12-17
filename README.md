@@ -24,11 +24,9 @@ See the COPYING file for details.
 
 
 ### Todo
-- [ ] Chapter 8
 
 
 ### In Progress 
-- [ ] Chapter 8
 
 
 ### Done ✓
@@ -39,3 +37,4 @@ See the COPYING file for details.
 - [x] Chapter 5
 - [x] Chapter 6
 - [x] Chapter 7
+- [x] Chapter 8

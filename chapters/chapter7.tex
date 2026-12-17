@@ -28,6 +28,7 @@ To mitigate these issues, there are two possible approaches:
 	\item \textbf{Channel Security:} this approach involves negotiating algorithms, parameters, and keys to establish a secure channel for communication between two nodes. Since these features are negotiated before transmitting data, single or mutual \textbf{authentication}, \textbf{integrity}, and \textbf{privacy} are provided for the data \textbf{only during the transmit inside the communication channel}. However, once the data exits the secure channel, it is no longer protected, hence \textit{non-repudiation} cannot be achieved. Despite this limitation, channel security is widely adopted because it can be implemented at the OS level without requiring significant modifications to applications.
 	      Additionally, even additional bits (in Figure \ref*{fig:channel-security}, the two \texttt{1}s in black that are not part of the user message) that do not require security, as shown in the diagram, benefit from the security provided by the channel.
 
+
 	\item \textbf{Message/Data Security:} in this approach, each piece of data is individually protected by encapsulating it within a secure container (e.g., PK-SSL). In this scenario, the sender establishes protection, and data that do not require security are left unsecured. Consequently, only \textbf{single authentication} is achieved, while \textbf{integrity and privacy are contained within the message itself}. This protection persists even as the data exits the network and is stored at the destination, enabling non-repudiation. However, implementing this approach requires some modification of applications.
 \end{enumerate}
 
@@ -158,7 +159,7 @@ In Figure \ref{fig:tls-handshake}, there is a \textit{secure web server} and a \
 \begin{enumerate}
 	\item The browser intends to establish a secure channel using HTTPS.
 	\item The first step is to \textbf{negotiate a security configuration}. Since there are multiple algorithms available, the browser and the server each declare their list of algorithms and attempt to find a match. At this stage, \ul{the connection could fail} if a common algorithm is not found. \ul{TLS is a negotiation protocol}.
-	\item If the browser and server agree on a set of algorithms, the \textbf{server} will then provide its \textbf{certificate}, \ul{which must contain the name corresponding to the connected URL}. Subsequently, the server uses its private key to implicitly respond to a challenge. Although it is condensed in a single step in the picture, the browser would typically send a \textbf{challenge} (\textit{3bis}). This implicit challenge involves decrypting a key known as the "\ul{pre-master secret}" (Chapter \ref{chap:tls-session-keys}), which is decided by the client and sent to the server encrypted with the public key found in the certificate.
+	\item If the browser and server agree on a set of algorithms, the \textbf{server} will then provide its \textbf{certificate}, \ul{which must contain the name corresponding to the connected URL, otherwise the request is dropped}. Subsequently, the server uses its private key to implicitly respond to a challenge. Although it is condensed in a single step in the picture, the browser would typically send a \textbf{challenge} (\textit{3bis}). This implicit challenge involves decrypting a key known as the "\ul{pre-master secret}" (Chapter \ref{chap:tls-session-keys}), which is decided by the client and sent to the server encrypted with the public key found in the certificate.
 	\item Optionally, the server may request the \textbf{browser} to send its own X.509 \textbf{certificate}. In this case, the server explicitly challenges the browser (\textit{4bis}), which must use its private key to provide a response.
 	\item \textbf{Key are exchanged} though public key cryptography.
 	\item If all steps are successful, a \textbf{secure channel is established}.
@@ -282,6 +283,12 @@ So, there are two concepts to keep in mind when dealing with TLS:
 	\includegraphics[page = 17,trim = 2cm 2.7cm 2cm 15cm, clip, width = 0.55\textwidth]{\slides}
 \end{figure}
 
+%TODO (check transcription for this part 30/11/26 lesson)
+\subsubsection{TLS record protocol (authenticate-then-encrypt)}
+%maybe this one is already in the pdf, check the transcript to be sure
+\subsubsection{Ciphersuite}
+\subsubsection{}
+%ENDTODO
 
 \subsubsection{Relationship among keys and sessions (between a server and the same client)}\label{chap:tls-session-keys}
 
@@ -478,7 +485,7 @@ Although both methods ultimately achieve a secure channel, they differ in their 
 	\item \textbf{IDS}: The IDS is a system that inspects traffic. When \underline{TLS then HTTP} is used, the IDS cannot inspect anything because the traffic is encrypted. On the other hand, if \underline{HTTP then TLS} is employed, the IDS can at least examine the initial part of the traffic and detect when the channel transitions to a secure one.
 \end{itemize}
 
-This principle is universally applicable across protocols: the choice between 'TLS then protocol' and 'protocol then TLS'.
+This principle is universally applicable across protocols: the choice between 'TLS then protocol' and 'protocol then TLS'. <-- NEED TO KNOW FOR THE EXAM
 
 
 \subsection{TLS client authentication at the application level}

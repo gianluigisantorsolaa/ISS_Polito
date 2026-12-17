@@ -1,0 +1,912 @@
+\chapter{E-mail security}
+
+E-mail is used every day, but we often forget which infrastructure lies underneath the transmission of a message. Before discussing how to protect e-mail, this chapter briefly recalls how electronic mail works: its architecture, protocols and message format. Then it discusses spam and the countermeasures adopted by mail servers, the authentication of users when they submit mail, the protection of the SMTP channel with TLS, the protection of the messages themselves (S/MIME), and finally the security of the protocols used to download mail (POP and IMAP).
+
+\section{MHS (Message Handling System)}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 2, trim = 1.2cm 1.2cm 1.7cm 3.8cm, clip, width = 0.70\textwidth]{\slides}
+	\caption{MHS (Message Handling System)}
+	\label{fig:mhs}
+\end{figure}
+
+Mail is handled by an infrastructure named \textbf{MHS} (\textit{Message Handling System}), which consists of a chain of clients and servers (Figure~\ref{fig:mhs}):
+
+\begin{itemize}
+	\item \textbf{MUA} (\textit{Message User Agent}): it is the client, i.e. the application used to write, submit and read mail. It is named \textit{user agent} because it is the component facing the user. The MUA has no knowledge of the general infrastructure: its only purpose is to submit the mail to a specific server, the MSA.
+
+	\item \textbf{MSA} (\textit{Message Submission Agent}): it is the server that receives the mail from the MUA. It is typically hosted by the organisation of the user (e.g. the Politecnico has its own MSA), by the Internet provider of the user at home (e.g. TIM, Vodafone, WIND), or by a third party (e.g. Google or Microsoft). The MSA is the first server of a potentially very long chain.
+
+	\item \textbf{MTA} (\textit{Message Transfer Agent}): the \textbf{MTA chain} transfers the mail from the source to the destination. Each MTA receives the mail and forwards it to the next element of the chain. The number of MTAs depends on the destination: sometimes there is just one, sometimes ten or more. The last MTA of the chain is the closest to the destination and belongs to the infrastructure of the receiver; for this reason it is also named \textbf{incoming MTA}.
+
+	\item \textbf{MS} (\textit{Message Store}): the incoming MTA does not deliver the mail directly to the receiver, because the receiver may be offline or away. Instead, it \textbf{deposits the mail in the mailbox of the receiver}, inside the MS. The receiver will then use its own MUA to read the received mail whenever they like.
+\end{itemize}
+
+If the receiver wants to reply, the same actions are performed in the opposite direction, but using the MSA of the receiver (one cannot use the MSA of someone else). The MTA chain may be the same or a different one, depending on several factors. In any case, the reply reaches the incoming MTA of the original sender, which deposits it in their mailbox.
+
+\subsection{E-mail in client-server mode}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 3, trim = 1.1cm 2.1cm 2.2cm 4.6cm, clip, width = 0.70\textwidth]{\slides}
+	\caption{E-mail in client-server mode}
+	\label{fig:email-client-server}
+\end{figure}
+
+The abstract architecture is implemented, traditionally, with a \textbf{client-server model} (Figure~\ref{fig:email-client-server}). The user has an MUA on each personal device (e.g. Thunderbird on a laptop, another client on a smartphone). The MUA must be configured with two critical parameters:
+
+\begin{itemize}
+	\item the address of the \textbf{MSA}, also named \textit{mail server} or \textit{outgoing mail server}, to which the MUA submits the mail to be sent. The MSA then injects the message into the MTA chain;
+	\item the address of the \textbf{MS}, also named \textit{post office} or \textit{mailbox server}, which is the receiving point for the mail that other people send to the user.
+\end{itemize}
+
+Two different kinds of protocol are used:
+\begin{itemize}
+	\item \textbf{SMTP} is a \textbf{push} protocol: whoever wants to send mail pushes it to the next hop of the chain. It is used from the MUA to the MSA and between all the MTAs.
+	\item Reading mail cannot be a push operation, because the receiver may be away and the post office cannot push the mail to their device. Therefore, \textbf{POP} or \textbf{IMAP} are \textbf{pull} protocols: whenever the user wants to read their mail, the MUA connects to the MS and pulls (downloads) the mail from it.
+\end{itemize}
+
+All these are application-level protocols layered on top of TCP.
+
+\subsection{Webmail}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 4, trim = 0.5cm 1.1cm 0.3cm 3.4cm, clip, width = 0.75\textwidth]{\slides}
+	\caption{Webmail}
+	\label{fig:webmail}
+\end{figure}
+
+The problem of the client-server solution is that an MUA must be configured on every personal device. With \textbf{webmail} (Figure~\ref{fig:webmail}), someone has set up a \textbf{virtual MUA} on a web server, which can be accessed with a normal web browser or with a smartphone app (an app is basically a custom web browser designed to perform only specific tasks). The user does not need to configure anything, because the configuration of the MSA and of the MS has been done by whoever offers the service. In front of the virtual MUA there is an \textbf{HTTP engine}, which transforms the mail into pages that a normal browser can display, so the user simply uses web protocols (HTTP and HTML) to read and send mail. \textbf{The underlying protocols (SMTP, POP, IMAP) are still the same}: the difference is where the mail is stored and handled.
+
+This is somehow more dangerous, because the user is \textbf{giving away their mail}: with a webmail offered by Google, Microsoft or other providers, the mail is stored on a web server which is not under the control of the user. This is why there are so many offers of free mail: when something is free, it is because \emph{you} are the price. The provider can read and inspect the mail of its users, for example to profile them for advertising (if you write to a friend that it would be nice to go to Santorini, a few minutes later your smartphone may show you cheap flights to Santorini). Moreover, a webmail shows only what the provider wants the user to see: with a real MUA the user can inspect every part of a message, including all its headers.
+
+\subsection{Protocols, ports and formats}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{lll}
+		\toprule
+		\textbf{Protocol} & \textbf{Port} & \textbf{Usage} \\
+		\midrule
+		SMTP (\textit{Simple Mail Transfer Protocol}) & \texttt{25/tcp} & between two MTAs \\
+		SMTP & \texttt{587/tcp} & from the MUA to the MSA (submission) \\
+		POP (\textit{Post Office Protocol}) & \texttt{110/tcp} & download of mail from the MS \\
+		IMAP (\textit{Internet Message Access Protocol}) & \texttt{143/tcp} & access to the mailbox on the MS \\
+		\bottomrule
+	\end{tabular}
+	\caption{E-mail protocols and ports}
+\end{table}
+
+These are the transport protocols, but the mail must also be formatted in a specific way:
+
+\begin{itemize}
+	\item \textbf{``RFC-822''}: it is the basic message format, which permits only a \textbf{pure text} body. It is written in quotes because RFC-822 was the original specification: today there are more modern ones, but traditionally we continue to call this format ``RFC-822''.
+	\item \textbf{MIME} (\textit{Multipurpose Internet Mail Extensions}): the multimedia extension of RFC-822. When we send videos, documents or pictures, they are \textbf{not sent as binary data}: MIME translates whatever we send into text, typically with the \textbf{base64} encoding. Hence, sending a picture of 1~MB requires transmitting more than 1~MB: base64 represents every 3 bytes with 4 characters, so the size grows by about one third (about 1.3~MB).
+\end{itemize}
+
+\subsection{RFC-822 messages}
+
+RFC-822 messages have the following characteristics:
+
+\begin{itemize}
+	\item \textbf{Only US-ASCII characters}, encoded on \textbf{7 bits}. We transmit bytes, but only 7 bits are used: the most significant bit (MSB) was once used for error control (the \textit{parity} bit). Nowadays parity is no longer useful and it would be better to use all the 8 bits to encode characters. However, we do not control the MTA chain, and \textbf{any MTA of the chain has the right to set the MSB to zero}: if a message uses that bit for other purposes, it may not be understood at the destination.
+
+	\item \textbf{Lines terminated by \texttt{<CR><LF>}}. Text is not as simple as it seems, because the end of the line is marked in different ways by the different operating systems: Windows uses two characters (\textit{carriage return} and \textit{line feed}), the classic Mac OS used only \textit{carriage return}\footnote{This is the case of the classic Mac OS (up to version 9); modern macOS, being based on Unix, uses \textit{line feed} like Linux.}, while Linux uses only \textit{line feed}. Since the sender does not know which operating system the receiver uses to read the mail, a standard is needed: in mail transmission, the end of the line is always marked by the two characters \texttt{<CR><LF>}.
+
+	\item \textbf{Messages composed by header + body}:
+	      \begin{itemize}
+		      \item the \textbf{header} has \textbf{keywords at the beginning of the line}. If a line starts with a space, it does not contain a keyword but it is the \textbf{continuation} of the previous line;
+		      \item the \textbf{body} contains the actual message and is \textbf{separated from the header by an empty line}. Empty means really empty (not containing blanks), i.e. a line containing only \texttt{<CR><LF>}.
+	      \end{itemize}
+\end{itemize}
+
+\subsection{RFC-822 headers}
+
+There are many possible headers; the most important ones are:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{ll}
+		\toprule
+		\textbf{Header} & \textbf{Meaning} \\
+		\midrule
+		\texttt{From:} & sender (logical) \\
+		\texttt{Sender:} & sender (operational) \\
+		\texttt{Organization:} & organization of the sender \\
+		\texttt{To:} & destination \\
+		\texttt{Subject:} & subject \\
+		\texttt{Date:} & date and hour of sending \\
+		\texttt{Received:} & intermediate steps \\
+		\texttt{Message-Id:} & sending ID \\
+		\texttt{CC:} & copy to \\
+		\texttt{Bcc:} & copy (hidden) to \\
+		\texttt{Return-Receipt-To:} & return receipt to \\
+		\bottomrule
+	\end{tabular}
+	\caption{Main RFC-822 headers}
+\end{table}
+
+Two of these headers deserve some attention:
+
+\begin{itemize}
+	\item \textbf{\texttt{From:} vs \texttt{Sender:}}: these headers are set by the sender, not by the MTAs. Normally a message contains just \texttt{From:}, for example \texttt{antonio.lioy@polito.it}. However, imagine that the professor does not use the MSA of the Politecnico but the MSA of Google, where he is identified as \texttt{antonio.lioy@gmail.com}. In this case, \texttt{From:} is \texttt{antonio.lioy@polito.it}, while \texttt{Sender:} is \texttt{antonio.lioy@gmail.com}. Hence:
+	      \begin{itemize}
+		      \item \texttt{From:} is the \textbf{logical} sender, i.e. the e-mail address of the author of the message;
+		      \item \texttt{Sender:} is the \textbf{operational} sender, i.e. the user that was identified to submit (inject) the mail into the MSA.
+	      \end{itemize}
+
+	\item \textbf{\texttt{Received:}}: if you look at the headers of a received message (which is possible with a real MUA, while a webmail typically hides them), you will find several lines named \texttt{Received:}, one for each MTA that has been traversed. They are a sort of \textit{traceroute} of the mail: by reading them, it is possible to reconstruct the path followed by the message.
+\end{itemize}
+
+\subsection{An SMTP / RFC-822 example}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.48\textwidth}
+		\centering
+		\includegraphics[page = 8, trim = 2.4cm 1.7cm 6.2cm 4.1cm, clip, width = \linewidth]{\slides}
+		\caption{Opening of the channel and SMTP envelope}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}{0.48\textwidth}
+		\centering
+		\includegraphics[page = 9, trim = 2.4cm 4.4cm 5.4cm 3.1cm, clip, width = \linewidth]{\slides}
+		\caption{RFC-822 message and closing}
+	\end{subfigure}
+	\caption{An SMTP / RFC-822 example}
+	\label{fig:smtp-example}
+\end{figure}
+
+Since SMTP is a text protocol, a mail can be sent by hand, without an MUA, for example with \texttt{telnet}, an emulation program that permits to connect to any machine exchanging text (Figure~\ref{fig:smtp-example}). Blue lines are typed by the user, black lines are the responses of the server:
+
+\begin{enumerate}
+	\item \texttt{telnet duke.colorado.edu 25}: the port must be specified, otherwise \texttt{telnet} connects to its default port 23, where there is the normal login for command-line access. Port 25 is SMTP.
+	\item The server answers \texttt{220}. In SMTP, every response starts with a \textbf{three-digit code}: codes starting with \texttt{2} are positive messages.
+	\item \texttt{HELO leonardo.polito.it}: first of all, polite manners, we greet the server. \texttt{HELO} is not a typo: \textbf{commands are at most four characters long}, so ``hello'' loses one ``L''. The server answers \texttt{250} (``Hello leonardo.polito.it, nice to meet you'').
+	\item \texttt{MAIL FROM: cat}: declares the sender of the message. This is the \textbf{operational sender}, not the \texttt{From:} of the message. The server can only answer \texttt{250}: it does not know who we are, it just accepts that we are \texttt{cat}.
+	\item \texttt{RCPT TO: franz}: the message must be put in the mailbox of the user \texttt{franz}. This \texttt{250} does not come immediately, because the server has to check whether \texttt{franz} is a valid user with a mailbox on \texttt{duke.colorado.edu}.
+	\item \texttt{DATA}: we announce that the message is coming. The server answers \texttt{354}, where \texttt{3} means \textit{positive intermediate} (``so far so good, now let me see your message''), and explains that the message must be ended with a dot on a line by itself.
+	\item Then we inject the message in RFC-822 format: the headers (\texttt{From:}, \texttt{To:}, \texttt{Subject:}), an empty line, the body, and the final dot. When the message is finished, the receiver checks that it is well formatted according to RFC-822 and answers \texttt{250 Ok}: the message has been deposited in the mailbox of \texttt{franz}.
+	\item \texttt{QUIT}: we say goodbye and the server closes the connection (\texttt{221}).
+\end{enumerate}
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{ll}
+		\toprule
+		\textbf{First digit of the code} & \textbf{Meaning} \\
+		\midrule
+		\texttt{2xx} & positive completion \\
+		\texttt{3xx} & positive intermediate (go on) \\
+		\texttt{4xx} & transient negative (temporary error, try later) \\
+		\texttt{5xx} & permanent negative (error) \\
+		\bottomrule
+	\end{tabular}
+	\caption{Classes of SMTP reply codes}
+\end{table}
+
+The important point is that, inside the message, \textbf{we can write whatever we like}: we could write \texttt{From: rettore@polito.it} and \texttt{Subject: you are out of the Politecnico}, and play any trick on any person, because there is \textbf{no authentication} of the content of the message (and not even of the \texttt{MAIL FROM}). \textbf{Fake mail is very, very easy to create}, and this is one of the problems that e-mail security has to cope with.
+
+
+\section{Problems in securing e-mail}
+
+Securing e-mail is not easy, for several reasons:
+
+\begin{itemize}
+	\item \textbf{Connectionless system}: we cannot simply use TLS. TLS is end-to-end from a client to a server, while e-mail is \textbf{store-and-forward}: the sender gives the message to the MSA, the MSA to an MTA, that MTA to the next one, and so on, even if the receiver is not reading mail at that moment. The path is decided hop by hop, also because of the \textit{MX records} in the DNS (discussed in Section~\ref{sec:nolisting}). If there is a problem (an overload, a broken network), the message can sit on an MTA for a long time: usually mail is received immediately, but delivery may take up to about three days, after which the sender receives an error message saying that the mail could not be delivered.
+	\item \textbf{Untrusted MTAs}: the message is ``parked'' in several places, and we do not know who are the managers of those places.
+	\item \textbf{Security of the MS}: the message store contains the mailboxes of all the users of an organisation, and its system manager can easily read the mail of all the users.
+	\item \textbf{Mailing-list encryption}: we could encrypt the mail so that nobody can read it in transit, but when sending to a mailing list we do not know who the members of the list are, so we cannot exchange a key with them.
+	\item \textbf{Compatibility with what is already installed}: even though normal mail has no security, we are so used to it that, if security is too complex, people will not use it. Any change must provide a smooth upgrade path.
+	\item \textbf{Concurrent solutions}:
+	      \begin{itemize}
+		      \item Internet: PEM and MOSS (initially), \textbf{S/MIME} (the current leading system) and, partially, PGP;
+		      \item OSI: X.400, a separate system (not RFC-822). It is not widely used today, but some companies still use it internally; it will not be discussed here.
+	      \end{itemize}
+\end{itemize}
+
+
+\section{Mail spamming}
+
+Before protecting the messages themselves, let us consider \textbf{spamming}, i.e. undesired mail, which is a big issue nowadays. It is also named \textbf{UBE} (\textit{Unsolicited Bulk E-mail}) or \textbf{UCE} (\textit{Unsolicited Commercial E-mail}): someone sends us messages that we did not request, such as:
+\begin{itemize}
+	\item unauthorised advertisement;
+	\item attacks (malware, phishing, \dots).
+\end{itemize}
+
+Today spam is nearly \textbf{50\% of the total e-mail traffic}, down from about 80\% in the 2010s. The exact value depends on the measurement point, because there is no central point through which all e-mail passes (measurements in Italy differ from those in France, at the Politecnico from those at another university, and so on). Spam causes a heavy load on servers and network channels, and a heavy annoyance to users.
+
+The name comes from a famous sketch by Monty Python about \textit{Spam}, a canned pork meat of not very good quality: spam is bad-quality mail. The opposite of ``spam'' is \textbf{``ham''} (the good pork meat): programs that identify and filter spam try to separate spam from ham.
+
+\subsection{Spamming strategies}
+
+Spammers adopt several strategies:
+
+\begin{itemize}
+	\item \textbf{Hide the real sender}: as shown in the SMTP example, inside the message one can write anything, so the real sender is hidden. However, spammers try to \textbf{use a valid sender}. Sometimes users even receive spam apparently sent by themselves, because the spammer used their own address (which makes it quite easy to detect).
+	\item \textbf{Send spam via special MTAs}:
+	      \begin{itemize}
+		      \item \textbf{open mail relays} (see Section~\ref{sec:open-relay}), i.e. MTAs that accept to inject any kind of mail;
+		      \item \textbf{zombies or botnets};
+		      \item hosts with \textbf{variable or phantom IP addresses}: some address blocks are not assigned, and spammers use them for a few hours and then disappear completely, which makes them very difficult to trace.
+	      \end{itemize}
+	\item \textbf{Content obfuscation}, to avoid being detected:
+	      \begin{itemize}
+		      \item \textbf{deliberate mistakes}, e.g. substituting the letter ``a'' with ``@'' (\texttt{Vi@gr@});
+		      \item an \textbf{image rather than text}: a picture containing the text is more difficult to analyse;
+		      \item \textbf{Bayesian poisoning}: spam filters build statistics about the words used in messages, so the spammer sends a short malicious text followed by a long unrelated text (e.g. one page from Shakespeare's \textit{Hamlet}). The statistics are dominated by \textit{Hamlet} and the spam is not detected;
+		      \item \textbf{inside an error message}: since an undeliverable mail generates an error message back to the sender, spammers create fake error messages to deliver their content, because sometimes error messages are not filtered by spam filters.
+	      \end{itemize}
+\end{itemize}
+
+\subsection{(Open) mail relay}\label{sec:open-relay}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 13, trim = 0.2cm 1.1cm 0.8cm 4.9cm, clip, width = 0.70\textwidth]{\slides}
+	\caption{(Open) mail relay}
+	\label{fig:open-relay}
+\end{figure}
+
+Spammers typically do not have their own MSA, otherwise they would be identified, so they look for open mail relays. Consider the domain \texttt{polito.it} (Figure~\ref{fig:open-relay}). Its \textbf{mail relay} is the MSA for the outgoing mail and the incoming MTA for the incoming mail, and both these operations must be permitted: Polito users must be able to send mail to the world, and anybody in the world must be able to send mail to Polito users.
+
+But what if someone outside sends a mail to this relay, and the destination is also outside? This must be \textbf{forbidden}: a mail received by the relay must either come from Polito or be destined to Polito, otherwise it must not be accepted. A relay that permits this third case is named \textbf{open mail relay}, i.e. \textbf{an MTA accepting mail also not from/to its users}. Open relays are dangerous because they permit anybody to inject mail, even if not belonging to the organisation, and they are the ones used by spammers.
+
+\subsection{Anti-spam for the MSA}
+
+The first point where spam can be fought is the MSA, because it is the point where messages are injected:
+
+\begin{itemize}
+	\item \textbf{do not configure your own MSA as an open relay}, but restrict its use only to authorised users;
+	\item \textbf{authenticate the users} of the MSA. Possible strategies:
+	      \begin{itemize}
+		      \item based on the \textbf{IP address of the MUA} (accept mail only if the IP address belongs to my network): there are problems with mobile nodes, IP addresses are easy to fake (IP spoofing), and malware can run on valid nodes;
+		      \item based on the \textbf{value of the field \texttt{From}}: it can be easily tricked with a fake mail. This is why sometimes we receive mail apparently sent by ourselves: spammers try to inject mail faking the source;
+		      \item \textbf{SMTP authentication} (the best solution): when the channel is opened and the client says \texttt{MAIL FROM}, the server asks ``wait a minute, who are you? Let me check your identity''. Which authentication methods are secure is discussed in Section~\ref{sec:smtp-auth}.
+	      \end{itemize}
+\end{itemize}
+
+\subsection{Anti-spam for the incoming MTA}
+
+The previous measures avoid the injection of spam; the following ones are applied when mail is received, to avoid accepting clear spam.
+
+\subsubsection{DNSBL (DNS-based BlackList)}
+
+The incoming MTA can reject or accept mail from an MTA after checking a \textbf{blacklist} or a \textbf{whitelist}. With \textbf{DNSBL}, the blacklist is queried through the DNS. When an MTA with address \texttt{A.B.C.D} connects, to know whether that address is used to send spam, the incoming MTA performs a DNS lookup of the reversed address within the domain of the blacklist:
+
+\begin{verbatim}
+    nslookup -q=A D.C.B.A.dnsbl.antispam.net
+\end{verbatim}
+
+\begin{itemize}
+	\item if the answer is \textbf{NXDOMAIN} (no such domain), then the address is not a spammer;
+	\item otherwise, the query returns:
+	      \begin{itemize}
+		      \item an address \texttt{127.0.0.X} (a local address), where the last byte \texttt{X} is a code providing the \textbf{reason for being blacklisted};
+		      \item possibly a \texttt{TXT} record with more information.
+	      \end{itemize}
+\end{itemize}
+
+This is documented by RFC-5782 ``DNS blacklists and whitelists''. Of course, it works only if the spammer always uses the same MTA, which has been blacklisted.
+
+\subsubsection{URI DNSBL}
+
+Otherwise, we can scan the message and see whether it contains URIs, because in many cases attackers try to attract the victim to a specific website. \textbf{URI DNSBL} (similar to \textit{URI reputation data}) checks whether the URIs present in the message are well known for distributing malware or spam:
+\begin{itemize}
+	\item it avoids the delay in identifying new spammer MTAs (and their short life);
+	\item \textbf{honeypots} or \textbf{spamtraps} capture spam and classify the URIs found in those messages;
+	\item the URIs found in the body of an incoming message are looked up against those found in spam messages.
+\end{itemize}
+
+\subsubsection{DNSBL lists}
+
+There are several lists, free or commercial, anonymous or not, for example:
+\begin{itemize}
+	\item MAPS RBL (\textit{Realtime Blackhole List});
+	\item Spamhaus SBL (\textit{Spamhaus Block List});
+	\item SORBS (\textit{Spam and Open Relay Blocking System});
+	\item APEWS (\textit{Anonymous Postmaster Early Warning System}).
+\end{itemize}
+
+The bad point is that \textbf{once inserted in these lists, it is very difficult to be removed}. Therefore, it is strongly suggested to correctly configure your own MSA or outgoing MTA: if it is left open, it will be inserted in a DNSBL, and removing it will take quite a lot of time. A good practice is also to activate the address \texttt{abuse@domain} (e.g. \texttt{abuse@polito.it}), as required by RFC-2142: if someone receives spam from the Politecnico, before reporting it to a DNSBL (which would block the whole Politecnico) they can contact this address and try to find a solution.
+
+\subsubsection{Greylisting}
+
+Other solutions are based on the hypothesis that \textbf{spammers have scarce time}, because they try to send tons of messages. With \textbf{greylisting}, when an MTA connects to the incoming MTA and gives it a message, the server does not answer with a \texttt{2xx} code but with a \texttt{4xx} code, i.e. a \textbf{temporary error} (``I am too busy now, try later''). Typically spammers do not have time to waste and go somewhere else. The server, instead, keeps track of who connected, and \textbf{if the same MTA comes back after a time $T$} (configurable, e.g. 5 minutes), the message is accepted.
+
+The negative points are that \textbf{ham is delayed as well} (a valid sender receives the error and has to retry later) and there is an additional \textbf{load on the server}, which must keep the history of the contacts.
+
+\subsubsection{Nolisting}\label{sec:nolisting}
+
+To understand \textbf{nolisting}, we need to recall how a sender finds the incoming MTA of a domain. Mail is not sent to a server named \texttt{polito.it}: the domain part of the address is translated into a server by looking into the DNS for a record of type \textbf{MX} (\textit{Mail eXchanger}). Each domain declares in the DNS one or more mail exchangers (``if you want to send mail to any user of this domain, please contact this server''), each with a \textbf{priority}, for example 10, 20, 30. The sender must try the MX with the smallest number first; if it is not working, the second one, then the third one, and so on. The actual numbers do not matter, only their order (lowest number = highest priority).
+
+Nolisting is the ``poor man's greylisting'', because it does not even require the server to keep a history. Again, spammers have scarce time: they do not contact all the MX nodes, but they make a decision and contact either only the first one (because it is the first) or only the last one (thinking that the last resort is probably less protected). So:
+\begin{itemize}
+	\item the \textbf{primary MX} provides \textbf{no answer} (it does not exist);
+	\item the \textbf{secondary MX} is the \textbf{real one};
+	\item the \textbf{tertiary MX} provides \textbf{no answer}.
+\end{itemize}
+
+A legitimate MTA tries the primary, gets no answer and then tries the secondary, so the mail is delivered (but \textbf{ham is delayed as well}). A spammer that tries only the first or only the last MX gets no connection and goes away, and this already cuts out a lot of spammers.
+
+\subsubsection{DKIM (DomainKeys Identified Mail)}
+
+Greylisting and nolisting are based on hypotheses about the behaviour of spammers. A more solid solution is \textbf{DKIM}, documented by various RFCs because it is quite a complex system. With DKIM, \textbf{a mail domain guarantees}:
+\begin{itemize}
+	\item the \textbf{identity of the sender} (operational);
+	\item the \textbf{(partial) integrity} of the message.
+\end{itemize}
+
+This is done via a \textbf{digital signature}, which however is \textbf{not created by the user}: it is created by the \textbf{MSA or by the outgoing MTA} of the domain. For example, the Politecnico states: ``this mail is really coming from the Politecnico, and we have identified the sender as Prof.~Antonio Lioy''. The signature covers \textbf{some headers and part of the body}, and since it is a digital signature, a public key is needed to verify it: the public key is not certified by a PKI, but it is \textbf{stored in the DNS} itself.
+
+DKIM is increasingly used (e.g. by Gmail and Yahoo): looking at the headers of a mail received from them, you will find the typical DKIM headers. It permits the receiver to \textbf{discard messages with a fake sender}, and hence supports anti-spam and anti-phishing: a mail claiming to come from the University of Paris, but not carrying a valid signature of the University of Paris, is not accepted.
+
+\subsubsection{SPF (Sender Policy Framework)}
+
+DKIM goes hand in hand with \textbf{SPF} (RFC-4408\footnote{RFC-4408 has since been obsoleted by RFC-7208, which is the current specification of SPF.}), in which \textbf{a mail domain declares which are its outgoing MTAs}, via a specific record (of type \texttt{TXT}) in the DNS.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 20, trim = 0.6cm 1.6cm 0.4cm 9.0cm, clip, width = 0.85\textwidth]{\slides}
+	\caption{SPF records of \texttt{polito.it} and \texttt{gmail.com}}
+	\label{fig:spf-examples}
+\end{figure}
+
+In the examples of Figure~\ref{fig:spf-examples}:
+\begin{itemize}
+	\item the record of \texttt{polito.it} is \texttt{v=spf1 ptr \textasciitilde all}: \texttt{v=spf1} is the version of the protocol, \texttt{ptr} authorises the hosts whose reverse DNS name belongs to the domain (i.e. basically everybody inside the Politecnico is permitted to send mail), while \texttt{\textasciitilde all} says that mail coming from any other host should be treated as suspicious (\textit{soft fail}) rather than rejected;
+	\item the record of \texttt{gmail.com} does not list the servers directly, but redirects to another name (\texttt{redirect=\_spf.google.com}). Repeating the query for \texttt{\_spf.google.com}, we get the list of all the networks (\texttt{ip4:...}) that are permitted to send mail for Google users.
+\end{itemize}
+
+If we receive a mail from someone claiming to be at \texttt{gmail.com}, and it does not come from any of these addresses, we can say that it is a fake.
+
+\begin{nota}{SPF qualifiers}
+	Each mechanism of an SPF record can be preceded by a qualifier: \texttt{+} (\textit{pass}, the default), \texttt{-} (\textit{fail}: reject), \texttt{\textasciitilde} (\textit{soft fail}: accept but mark as suspicious) and \texttt{?} (\textit{neutral}: no statement). The final \texttt{all} mechanism matches every host not matched before, so \texttt{-all} is the strictest policy, while \texttt{?all} (used by Google in the example) does not take any position on the other hosts.
+\end{nota}
+
+\subsubsection{DMARC (Domain-based Message Authentication, Reporting and Conformance)}
+
+DKIM and SPF work together in \textbf{DMARC}, which is used by PayPal, Yahoo!, Gmail and others. Its high-level principles are:
+\begin{itemize}
+	\item \textbf{senders clearly opt-in by publishing a DMARC policy} in the DNS (here the sender is not the user, but the organisation sending mail);
+	\item \textbf{receivers provide feedback}, so that senders can close their gaps: ``I have received a mail from you, but it does not comply with SPF or DKIM''. In this way the receiver does not close the door immediately, but informs the sender;
+	\item senders increase the level of authenticated e-mail;
+	\item receivers can finally identify and block unauthenticated e-mail.
+\end{itemize}
+
+DMARC is a layer \textbf{on top of DKIM and SPF}, because the two mechanisms complement each other:
+\begin{itemize}
+	\item DKIM signatures may work when an SPF path does not (e.g. when the mail is forwarded by a server not listed in the SPF record);
+	\item SPF may work even if the sender temporarily ``screws up'' DKIM.
+\end{itemize}
+
+DMARC allows \textbf{policy assertions to quarantine or block} the messages that do not authenticate (\textit{quarantine} means that the mail is accepted but not released immediately: it is put in a separate mailbox where it can be inspected, because it is suspect). It also provides lots of data collection and reporting. For DMARC to pass, \textbf{either DKIM or SPF must pass}, but there are additional requirements on their results\footnote{In particular, the domain authenticated by DKIM or SPF must be \textit{aligned} with (i.e. match) the domain that appears in the \texttt{From:} header seen by the user.}, so that a DKIM/SPF pass is not always a DMARC pass.
+
+DMARC improves over DKIM and SPF, but there are still problems with \textbf{indirect mails} (e.g. relays and, most importantly, mailing lists): a mail sent to a mailing list is redistributed by the server of the list, not by the organisation of the original sender. Even if it is still a complex architecture, DMARC has become \textbf{required for all US federal bodies} with the \textbf{BOD} (\textit{Binding Operational Directive}) \textbf{18-01} of October 2017 (\url{https://cyber.dhs.gov/}). The directive did not only specify DMARC, but took the chance to improve mail and web security in general, by requiring:
+\begin{itemize}
+	\item no SSL2, SSL3, 3DES, RC4;
+	\item STARTTLS (Section~\ref{sec:starttls}), SPF and DMARC;
+	\item HTTPS-only websites with HSTS.
+\end{itemize}
+
+Many of the things discussed in the previous chapters were therefore made mandatory by the US government.
+
+
+\section{ESMTP and SMTP authentication}
+
+\subsection{ESMTP (Extended SMTP)}
+
+One of the measures against spam is that the MSA authenticates its users before accepting messages from them. This cannot be done with plain SMTP: it requires \textbf{ESMTP} (\textit{Extended SMTP}), defined in RFC-1869 and subsequently incorporated (together with SMTP) in RFC-2821. ESMTP extends the protocol in several ways, but for us the important extension is authentication.
+
+The base protocol and the communication channel are the same. The two versions are distinguished by the \textbf{first message}: an ESMTP client must identify itself with the ``extended hello''
+\begin{verbatim}
+    EHLO hostname
+\end{verbatim}
+instead of \texttt{HELO}. If the receiving server speaks ESMTP, it must declare the \textbf{extensions that it supports, one per line}, in its response to \texttt{EHLO} (all the lines except the last one have a dash after the code, e.g. \texttt{250-}, to say that the response continues).
+
+\subsection{SMTP-Auth}\label{sec:smtp-auth}
+
+\textbf{SMTP-Auth} is an extension of ESMTP defined in RFC-4954. It introduces the command \textbf{\texttt{AUTH}} (plus some options of \texttt{MAIL FROM} that will not be considered here). Its purpose is to \textbf{authenticate a client before accepting messages from it}, and it is typically used by the \textbf{MSA}. The authentication process is:
+\begin{enumerate}
+	\item after the \texttt{EHLO} command, the server sends the authentication mechanisms that it supports;
+	\item the client chooses one of them;
+	\item the authentication protocol is executed;
+	\item if the authentication fails, the communication channel is closed and the client is not permitted to send mail.
+\end{enumerate}
+
+\subsubsection{Negative AUTH example}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 26, trim = 4.1cm 4.4cm 4.3cm 6.6cm, clip, width = 0.55\textwidth]{\slides}
+	\caption{Negative AUTH example}
+	\label{fig:auth-negative}
+\end{figure}
+
+In Figure~\ref{fig:auth-negative} the client uses the extended version (\texttt{EHLO}), and the server (\texttt{example.polito.it}) answers that it supports authentication with the methods \texttt{LOGIN}, \texttt{CRAM-MD5} and \texttt{DIGEST-MD5}. The client, however, asks to authenticate with the \texttt{PLAIN} method, which is not among them: the mailer does not know (or does not accept) the method proposed by the client, so it answers with the error \texttt{504 Unrecognized authentication type}.
+
+\subsubsection{AUTH: LOGIN method}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 27, trim = 3.9cm 1.9cm 1.1cm 3.8cm, clip, width = 0.60\textwidth]{\slides}
+	\caption{AUTH: LOGIN method}
+	\label{fig:auth-login}
+\end{figure}
+
+In Figure~\ref{fig:auth-login} the client chooses \texttt{AUTH LOGIN}. The server answers with \texttt{334}, a positive intermediate code, followed by a strange string; the client answers with another string; again \texttt{334} and another string from the client; finally \texttt{235 authenticated}. Since this is a text-based protocol on 7 bits, to be on the safe side everything is transformed into \textbf{base64}. Decoding the strings:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{lll}
+		\toprule
+		\textbf{Who} & \textbf{base64} & \textbf{Decoded} \\
+		\midrule
+		server & \texttt{VXNlcm5hbWU6} & \texttt{Username:} \\
+		client & \texttt{bGlveQ==} & \texttt{lioy} \\
+		server & \texttt{UGFzc3dvcmQ6} & \texttt{Password:} \\
+		client & \texttt{YW50b25pbw==} & \texttt{antonio} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Decoding of the LOGIN exchange}
+\end{table}
+
+So, with the \texttt{LOGIN} method, username and password are requested and transmitted. Base64 is an encoding, not an encryption: no key is needed to decode it, so \textbf{username and password are actually transmitted in clear}. This is quite insecure, but it is the basic method.
+
+\subsubsection{AUTH: PLAIN method}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 28, trim = 4.5cm 2.2cm 0.25cm 9.2cm, clip, width = 0.65\textwidth]{\slides}
+	\caption{AUTH: PLAIN method}
+	\label{fig:auth-plain}
+\end{figure}
+
+The \texttt{PLAIN} method (syntax defined in RFC-2595) is very similar to \texttt{LOGIN}, but rather than sending username and password in different messages, everything is sent in a \textbf{single message}:
+\begin{verbatim}
+    AUTH PLAIN id_pwd (in base64)
+\end{verbatim}
+where \texttt{id\_pwd} is defined as:
+\begin{verbatim}
+    [ authorize_id ] \0 authentication_id \0 pwd
+\end{verbatim}
+i.e. an optional \textit{authorization ID} (the identity on behalf of which the client wants to act), the null character, the \textit{authentication ID} (the identity whose password is being checked), the null character, and the password. In Figure~\ref{fig:auth-plain}, decoding \texttt{bGlveQBsaW95AGFudG9uaW8=} gives \texttt{lioy\textbackslash 0lioy\textbackslash 0antonio}. From the security point of view, \texttt{PLAIN} is not different from \texttt{LOGIN}: it is just faster, because it requires only one message.
+
+\begin{nota}{Exercise}
+	The professor suggested decoding these base64 strings by yourself. For example, on Linux: \texttt{echo bGlveQBsaW95AGFudG9uaW8= | base64 -d | od -c} shows the two null characters separating the fields.
+\end{nota}
+
+\subsubsection{AUTH: challenge-response methods}
+
+For more security, a \textbf{challenge-response} based on the password can be used, i.e. a \textbf{symmetric challenge-response} (see the chapter on authentication):
+
+\begin{itemize}
+	\item \textbf{CRAM-MD5} (RFC-2195):
+	      \begin{itemize}
+		      \item the server sends a challenge: \texttt{challenge = base64(nonce)};
+		      \item the client answers with \texttt{response = base64(usr SP hmac-md5(pwd, nonce)}\textsubscript{LHEX}\texttt{)}, i.e. the username, a space character, and the HMAC-MD5 of the nonce computed with the password as key, written in lowercase hexadecimal; everything is then encoded in base64.
+	      \end{itemize}
+	\item \textbf{DIGEST-MD5} (RFC-2831): it is similar to the HTTP/1.1 digest authentication seen in the previous chapter. It was declared obsolete in RFC-6331 (2011) and replaced with \textbf{SCRAM}.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 30, trim = 0.5cm 2.3cm 0.1cm 4.8cm, clip, width = 0.85\textwidth]{\slides}
+	\caption{AUTH: CRAM-MD5 method}
+	\label{fig:auth-cram-md5}
+\end{figure}
+
+In Figure~\ref{fig:auth-cram-md5}, the server supports \texttt{CRAM-MD5} and \texttt{DIGEST-MD5}, and the client chooses \texttt{CRAM-MD5}. The server sends the challenge \texttt{PDY5Lj...aXQ+}, which is the base64 encoding of the nonce:
+\begin{verbatim}
+    <69.2012010320105807@x.polito.it>
+\end{verbatim}
+Looking carefully at the nonce, it contains a random part, the year, the month, the day, the hour, the minutes and the milliseconds, and the name of the specific server: this message will never be repeated. The client answers with a string which, decoded, is:
+\begin{verbatim}
+    lioy 50e162bd794fc43cfc5f953454272097
+\end{verbatim}
+i.e. the username, a space, and the HMAC-MD5 of the nonce computed with the key \texttt{antonio}, in hexadecimal (it can be checked that this is exactly the value obtained by computing HMAC-MD5 with key \texttt{antonio} over the nonce above). The server performs the same computation with the password that it knows and, since the results match, answers \texttt{235 Authentication successful}.
+
+\subsubsection{Analysis of CRAM-MD5}
+
+CRAM-MD5 is definitely better than \texttt{LOGIN} and \texttt{PLAIN}.
+
+\noindent\textbf{Advantages:}
+\begin{itemize}
+	\item \textbf{client authentication}, based on the password;
+	\item \textbf{no replay}, because the challenge is composed of a random number, a timestamp and the FQDN of the server;
+	\item \textbf{resistant to sniffing}, because the hash is not invertible: an attacker who sniffs the exchange does not obtain the password.
+\end{itemize}
+
+\noindent\textbf{Disadvantages:}
+\begin{itemize}
+	\item \textbf{no server authentication}. This is fine if CRAM-MD5 is used over TLS, which always provides server authentication;
+	\item \textbf{cleartext storage of the password} on the server (the MSA), unless the \textbf{intermediate steps of HMAC} are stored instead, i.e. $K' \oplus opad$ and $K' \oplus ipad$ (more precisely, the internal states of the hash function after processing them). This is a strategy to keep what is needed to compute and verify the HMAC, without storing the password in clear;
+	\item a \textbf{dictionary attack is still possible} if the password file is copied;
+	\item a \textbf{MITM attack is possible}, in which the channel is taken over after the CRAM authentication (``I let you do the authentication, and then I become a man in the middle''). However, this is not a problem of CRAM-MD5: it is a \textbf{general problem of peer authentication}. If peer authentication is performed but the channel is not protected afterwards, an attacker can take over the channel after the authentication. One solution is to protect SMTP with TLS.
+\end{itemize}
+
+
+\section{Protection of SMTP with TLS}\label{sec:starttls}
+
+The protection of SMTP with TLS is defined in RFC-2487\footnote{RFC-2487 has later been replaced by RFC-3207, with the same title and mechanism.} ``SMTP Service Extension for Secure SMTP over TLS''. It introduces \textbf{STARTTLS}:
+\begin{itemize}
+	\item it is an \textbf{option of \texttt{EHLO}};
+	\item it is a \textbf{command to start the TLS negotiation inside an SMTP channel}: first the SMTP channel is created, then it is transformed into a TLS channel.
+\end{itemize}
+
+If the TLS negotiation is successful, the \textbf{protocol status is reset}: it starts again from \texttt{EHLO}, and the supported extensions can be different. For example, when the channel is first opened, the server may accept only \texttt{CRAM-MD5}; after \texttt{STARTTLS}, it may also accept \texttt{PLAIN}, because now the password cannot be sniffed, being inside TLS.
+
+Since TLS is a negotiation protocol, the negotiated security level may be insufficient. In this case:
+\begin{itemize}
+	\item the \textbf{client} sends immediately \texttt{QUIT} and closes the connection;
+	\item the \textbf{server} is not permitted to close the connection, so it responds to each command with the code \textbf{\texttt{554}} (\textit{refused due to low security}), and waits until the client closes the channel.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 33, trim = 3.0cm 1.3cm 2.0cm 3.8cm, clip, width = 0.60\textwidth]{\slides}
+	\caption{Protection of SMTP with TLS: example}
+	\label{fig:starttls-example}
+\end{figure}
+
+In Figure~\ref{fig:starttls-example}, the client uses the extended version and the server declares that it supports \texttt{STARTTLS} (and \texttt{DSN}). The client sends \texttt{STARTTLS}, the server answers \texttt{220 Go ahead}, then the TLS negotiation is performed between client and server, and a new ESMTP connection is negotiated inside the TLS channel (because the extensions may be different over a secure channel).
+
+This protects the first step of the transmission, including the authentication from the MUA to the MSA. STARTTLS can also be used \textbf{between any two MTAs} of the chain to protect the traffic from sniffing, but \textbf{there is no guarantee}: it is a configuration decided by each MTA, and we do not control the MTAs, in the same way as we do not control the routers traversed by our packets. Even if the first step is performed with TLS, we do not know whether the next hops are. Since we cannot know that, it is much better to \textbf{protect the message itself intrinsically}: \textbf{data security, not channel security} (see Figure~\ref{fig:security_comparison} in the previous chapter).
+
+
+\section{Security services for e-mail messages}
+
+To protect the mail messages themselves, the desired security services are:
+
+\begin{itemize}
+	\item \textbf{integrity} (without direct communication): messages could be changed in transit, or while stored at the intermediate MTAs. Remember that integrity does not mean that the message cannot be modified, but that \textbf{the receiver will detect if the message was modified} in transit;
+	\item \textbf{authentication}: the receiver can exactly identify the sender, not from the \texttt{From:} field (which can be fake), but typically from a digital signature;
+	\item \textbf{non-repudiation}: the sender cannot deny having sent the mail;
+	\item \textbf{confidentiality} (optional): messages are not readable \textbf{both in transit and when stored in the mailbox}, even if TLS is not used.
+\end{itemize}
+
+\subsection{Types of secure messages}
+
+These services can be implemented with modern solutions such as S/MIME, with various kinds of secure messages:
+
+\begin{itemize}
+	\item \textbf{Clear-signed}: the message remains in clear, so that anybody is able to read it, and a digital signature is added (as an attachment or inside the message). This is useful because, when sending a message, we do not know whether the destination is capable of using secure messages. Those who have a secure MUA can verify the signature; for all the others it is a normal mail with a strange attachment.
+	\item \textbf{Signed}: the message and the digital signature are \textbf{encoded together} (e.g. base64, uuencode). Only those who have a secure MUA (or perform the operations manually) can decode the message and verify the signature.
+	\item \textbf{Encrypted / enveloped}: the encrypted message and the encrypted key are encoded. Only those who have a secure MUA \textbf{and the corresponding keys} can decrypt the message.
+	\item \textbf{Signed and enveloped}: the two things can be mixed. Thanks to MIME, which is a recursive format, a message can be first signed and then encrypted, or vice versa.
+\end{itemize}
+
+\subsection{Creation of secure messages}
+
+A secure message is created in four steps:
+
+\begin{enumerate}
+	\item \textbf{Transformation into canonical form}: a standard format, independent from the operating system, the host and the network (e.g. the end of line is always \texttt{<CR><LF>}). Otherwise, the signature computed by the sender would not be verified by a receiver that represents the same text in a different way.
+	\item \textbf{MIC} (\textit{Message Integrity Code}), for integrity and authentication. Typically it is the message concatenated with the hash of the message encrypted with the private key of the sender, i.e. its digital signature:
+	      \[
+		      msg + \{\, h(msg) \,\}_{SK_{sender}}
+	      \]
+	\item \textbf{Encryption}, for confidentiality. Typically, the message is encrypted with a symmetric key $K_M$ specific for this message (created explicitly to protect this message and never used again), and then $K_M$ is encrypted with the public key of each receiver:
+	      \[
+		      \{\, msg \,\}_{K_M} + \{\, K_M \,\}_{PK_{receiver1}} + \{\, K_M \,\}_{PK_{receiver2}} + \dots
+	      \]
+	      If there is only one receiver, there is a single encrypted copy of $K_M$. If the same message is sent to ten receivers, the message is encrypted only once, but $K_M$ is encrypted with the public key of the first receiver, then with that of the second one, and so on, so that each receiver can obtain $K_M$ and decrypt the message (this is the secret key exchange by asymmetric algorithms described in Section~\ref{chap:keyexchangeasymmetric}).
+	\item \textbf{Encoding}: a digital signature and an encrypted message are generic binary objects, so they must be encoded to \textbf{avoid modifications by the MTAs} (e.g. the setting to zero of the MSB). Typically base64 is used; uuencode and binhex are older encodings rarely used nowadays.
+\end{enumerate}
+
+\subsection{Secure electronic mail formats}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 37, trim = 3.6cm 1.9cm 3.8cm 5.0cm, clip, width = 0.55\textwidth]{\slides}
+	\caption{Secure electronic mail formats}
+	\label{fig:secure-mail-formats}
+\end{figure}
+
+Several proposals have been made (Figure~\ref{fig:secure-mail-formats}):
+\begin{itemize}
+	\item \textbf{IETF}: initially PEM, then MOSS, and nowadays \textbf{S/MIME};
+	\item \textbf{underground}: the alternative world of people who do not trust anything mainstream tends to use \textbf{PGP}, and its MIME version, MIME-PGP;
+	\item \textbf{DoD + EC}: the US Department of Defense and some bodies of the European Commission still use X.400, whose multimedia version is X.421.
+\end{itemize}
+
+The rest of the chapter concentrates on S/MIME.
+
+
+\section{MIME (Multipurpose Internet Mail Extensions)}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 38, trim = 1.0cm 1.9cm 1.5cm 4.4cm, clip, width = 0.65\textwidth]{\slides}
+	\caption{MIME (Multipurpose Internet Mail Extensions)}
+	\label{fig:mime}
+\end{figure}
+
+S/MIME is \textit{secure MIME}, so let us first recall what MIME does (Figure~\ref{fig:mime}):
+
+\begin{itemize}
+	\item \textbf{Various data encodings}, to overcome the limitations of RFC-822:
+	      \begin{itemize}
+		      \item \textbf{non-USA alphabets}: RFC-822 uses only 7 bits. An Italian accented letter, such as ``è'', needs 8 bits, and if an MTA sets the MSB to zero, the character changes. For example, in the ISO-8859-1 encoding ``è'' is \texttt{0xE8} = \texttt{1110\,1000}; with the MSB set to zero it becomes \texttt{0x68} = \texttt{0110\,1000}, which is the letter ``h'';
+		      \item \textbf{``long'' lines}: RFC-822 imposes a limit on the length of the lines\footnote{The professor mentioned about 72 characters; the current standard (RFC-5322) recommends at most 78 characters per line and forbids more than 998.};
+		      \item \textbf{binary data}, which are transmitted by encoding them, typically in base64.
+	      \end{itemize}
+	\item \textbf{Multipart format}: a MIME message can be composed of \textbf{distinct parts}, of \textbf{different types}. This is used every day: when we send a text, a picture, a PDF and a video, we call them ``attachments'', but they are actually parts of the same MIME message.
+	\item \textbf{Recursive format}: \textbf{each part can be a multipart object} itself, i.e. another MIME object. This is very useful for security.
+\end{itemize}
+
+
+\section{S/MIME}
+
+\subsection{Secure multimedia electronic mail (MOSS or S/MIME)}
+
+\begin{figure}[H]
+	\centering
+	% slide 48 (page 39 of the PDF) with the footer removed, because the diagram overlaps it
+	\includegraphics[trim = 0.8cm 0.78cm 0.8cm 3.95cm, clip, width = 0.75\textwidth]{chapter8/smime_secure_messages.pdf}
+	\caption{Secure multimedia electronic mail (MOSS or S/MIME)}
+	\label{fig:smime}
+\end{figure}
+
+S/MIME (and its predecessor MOSS) provide \textbf{digital signature and encryption with X.509 certificates} (both for signatures and for the encryption of keys), and protect MIME messages (Figure~\ref{fig:smime}):
+
+\begin{itemize}
+	\item \textbf{signed}: the message has all the standard MIME parts (e.g. a text, an Excel table, a Word document, a JPEG picture) and then \textbf{one last part, which is the digital signature in S/MIME format}. It is the last one because we want to sign everything: the hash of all the other parts is computed and encrypted with the private key of the sender;
+	\item \textbf{encrypted}: thanks to the recursive format, the first MIME message is put inside another MIME object, which is an \textbf{encrypted envelope} in S/MIME format;
+	\item \textbf{signed and encrypted}: the two things can be mixed: the first message is signed, and then it is put inside another MIME object, which is encrypted.
+\end{itemize}
+
+\subsection{RFC-1847}
+
+The basic definition is RFC-1847, which provides \textbf{MIME extensions for message security}. For digital signature, a message is declared as:
+\begin{verbatim}
+    Content-Type: multipart/signed;
+        protocol="TYPE/STYPE";
+        micalg="...";
+        boundary="..."
+\end{verbatim}
+where \texttt{protocol} specifies the type of the signature, and \texttt{micalg} specifies the algorithm used to compute the MIC, i.e. which hash algorithm is used for integrity. The body has $N$ parts:
+\begin{itemize}
+	\item the first $N-1$ parts are those to be protected, i.e. the original message (each one with its own \texttt{content-type});
+	\item the last part contains the digital signature, and its \texttt{content-type} must be equal to the one declared in \texttt{protocol} (\texttt{TYPE/STYPE}).
+\end{itemize}
+
+\subsection{S/MIME versions}
+
+S/MIME (security of MIME messages) was initially \textbf{promoted by RSA}. Version 2 was defined only by RSA, so it was published as a series of \textbf{informational RFCs} (informational means ``I just want to inform you'', but the document is not approved as a standard by the Internet community):
+\begin{itemize}
+	\item RFC-2311 ``S/MIME v2 message specification'';
+	\item RFC-2312 ``S/MIME v2 certificate handling'';
+	\item RFC-2313 ``PKCS-1: RSA encryption v.1-5'';
+	\item RFC-2314 ``PKCS-10: certification request syntax v.1-5'';
+	\item RFC-2315 ``PKCS-7: cryptographic message syntax v.1-5''.
+\end{itemize}
+
+Starting from version 3, S/MIME was no longer defined by RSA but by the Internet community, as a \textbf{proposed standard}:
+\begin{itemize}
+	\item \textbf{S/MIME v3} (June 1999), then v3.1 (July 2004) and v3.2 (January 2010):
+	      \begin{itemize}
+		      \item RFC-2633 ``S/MIME v3 message specification'';
+		      \item RFC-2632 ``S/MIME v3 certificate handling'';
+		      \item RFC-2634 ``Enhanced Security Services for S/MIME'';
+	      \end{itemize}
+	\item \textbf{S/MIME v4} (April 2019), defined by just two RFCs, one for the messages and one for handling the certificates:
+	      \begin{itemize}
+		      \item RFC-8551 ``S/MIME v4 message specification'';
+		      \item RFC-8550 ``S/MIME v4 certificate handling''.
+	      \end{itemize}
+\end{itemize}
+
+\subsection{S/MIME architecture}
+
+Architecturally, S/MIME is based on:
+\begin{itemize}
+	\item \textbf{PKCS-7} (S/MIME v2) and \textbf{CMS} (\textit{Cryptographic Message Syntax}, the evolution of PKCS-7, since S/MIME v3): they specify the cryptographic characteristics and the message types, i.e. how to create a signed message and how to create an encrypted message (equivalent to PEM);
+	\item \textbf{PKCS-10}: the format of the certificate request;
+	\item \textbf{X.509}: the format of the public key certificates (see Section~\ref{chap:public-key-certificate}).
+\end{itemize}
+
+\subsection{S/MIME v4.0 algorithms}
+
+The algorithms supported by the most recent version, S/MIME 4.0, are classified with the requirement levels of the RFC: \textbf{MUST} (must be supported), \textbf{SHOULD} (should be supported), \textbf{MUST$-$} (must be supported today, but it is discouraged and will probably be downgraded or dropped in the future) and \textbf{SHOULD$+$} (should be supported today, and will probably become a MUST in the future).
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{lll}
+		\toprule
+		\textbf{Function} & \textbf{Level} & \textbf{Algorithm} \\
+		\midrule
+		digital signature & MUST & ECDSA with curve P-256 and SHA-256 \\
+		 & MUST & EdDSA with curve 25519 \\
+		 & MUST$-$ & RSA with SHA-256 \\
+		 & SHOULD & RSASSA-PSS with SHA-256 \\
+		\midrule
+		key exchange & MUST & ECDH with curve P-256 \\
+		 & MUST & ECDH with curve X25519 with HKDF-256 \\
+		 & MUST$-$ & RSA encryption \\
+		 & SHOULD$+$ & RSAES-OAEP \\
+		\midrule
+		confidentiality & MUST & AES-128-GCM and AES-256-GCM \\
+		 & MUST$-$ & AES-128-CBC \\
+		 & SHOULD$+$ & ChaCha20-Poly1305 \\
+		\midrule
+		micalg & & SHA-256, SHA-512 \\
+		\bottomrule
+	\end{tabular}
+	\caption{S/MIME v4.0 algorithms}
+\end{table}
+
+Some notes:
+\begin{itemize}
+	\item for the \textbf{digital signature}, elliptic curves are mandatory (ECDSA and EdDSA, the latter being the evolution based on Edwards curves). Classic RSA with SHA-256 is discouraged because it is old: the new version of RSA signature, RSASSA-PSS, should be used instead;
+	\item for the \textbf{key exchange} between sender and receiver, elliptic-curve Diffie-Hellman is mandatory. RSA encryption is discouraged (in the future it will be dropped), while the new version of RSA encryption, RSAES-OAEP, remains possible for the future;
+	\item for \textbf{confidentiality}, AES in Galois/Counter Mode (GCM) is mandatory, CBC tends to be discouraged for the future, and ChaCha20-Poly1305 (which is also very fast) is recommended;
+	\item the \textbf{micalg} (the algorithm for computing integrity) depends also upon the digital signature: SHA-256 and SHA-512 are supported.
+\end{itemize}
+
+\subsection{MIME types}
+
+The MIME type attached to a part specifies its content:
+
+\begin{itemize}
+	\item \textbf{\texttt{application/pkcs7-mime}}, used for:
+	      \begin{itemize}
+		      \item messages that are completely \textbf{encrypted} (\textit{envelopedData});
+		      \item \textbf{signed} messages (\textit{signedData}) addressed \textbf{only to S/MIME users}, because the content is encoded in base64;
+		      \item messages that contain \textbf{only a public key}, i.e. a certificate, in a degenerate \textit{signedData} body. This is used to send one's certificate to the destination;
+	      \end{itemize}
+	      the standard extension of the attachment is \textbf{\texttt{.p7m}}, and it is always base64-encoded.
+	\item \textbf{\texttt{multipart/signed}}:
+	      \begin{itemize}
+		      \item signed messages addressed \textbf{also to users not supporting S/MIME}: the message is in clear (\textit{clear-signed});
+		      \item the last MIME part is the signature (per RFC-1847), and it is base64-encoded;
+		      \item the standard extension of the signature is \textbf{\texttt{.p7s}}.
+	      \end{itemize}
+	\item \textbf{\texttt{application/pkcs10}}: used to send a \textbf{certification request} to a CA; it is base64-encoded.
+\end{itemize}
+
+\subsection{S/MIME examples}
+
+Denoting with \texttt{B64} the base64 encoding and with \texttt{P7} the PKCS-7 (CMS) containers:
+
+\begin{itemize}
+	\item \textbf{encrypted}: the original message is put inside a PKCS-7 envelope, and then encoded in base64:
+	      \texttt{B64( P7\_enveloped( msg ))}
+	\item \textbf{signed (only for S/MIME users)}: the original message is put inside a PKCS-7 signed container, and then encoded in base64:
+	      \texttt{B64( P7\_signed( msg ))}
+	\item \textbf{signed (for generic users)}: the original message is encoded in MIME, so that anybody can read it, and the last part is the base64 encoding of the signature, which is named \textit{detached} because it contains just the signature without the message (the message is already present in clear):
+	      \texttt{MIME( msg ) + B64( P7\_signed\_detached( msg ))}
+	\item \textbf{signed and encrypted}, with two options:
+	      \begin{itemize}
+		      \item first the message is put in a signed container, then encrypted, then encoded in base64: \texttt{B64( P7\_enveloped( P7\_signed( msg )))}
+		      \item first the message is put in an encrypted container, then signed, then encoded in base64: \texttt{B64( P7\_signed( P7\_enveloped( msg )))}
+	      \end{itemize}
+\end{itemize}
+
+Note that \texttt{msg} is always the \textbf{RFC-822 body} of the message. \textbf{The signature and the encryption do not cover the header}: writing something confidential in the subject line is a bad idea, because even if the message is encrypted, the \texttt{Subject:}, \texttt{From:}, \texttt{To:} and \texttt{Date:} headers remain visible to everybody.
+
+\subsection{S/MIME: signature example}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 49, trim = 1.0cm 1.1cm 1.1cm 3.1cm, clip, width = 0.60\textwidth]{\slides}
+	\caption{S/MIME: signature example}
+	\label{fig:smime-signature-example}
+\end{figure}
+
+Figure~\ref{fig:smime-signature-example} shows only the relevant lines of a signed message:
+\begin{itemize}
+	\item in the headers, the content type is declared to be \texttt{multipart/signed}, with:
+	      \begin{itemize}
+		      \item \texttt{protocol} equal to \texttt{application/pkcs7-signature};
+		      \item \texttt{micalg} (the algorithm for integrity) equal to \texttt{sha1};
+		      \item a \texttt{boundary} string.
+	      \end{itemize} In MIME, the \textbf{boundary} marks where one part finishes and the next one starts;
+	\item after a blank line, the body starts with the separator. The first part is a normal text (\texttt{text/plain}, 7~bit), and after a blank line there is its body, \texttt{Hello!};
+	\item then the separator again, and another part: content type \texttt{application/pkcs7-signature}, encoding base64, a blank line, and the signature;
+	\item finally, the separator with additional dashes at the end marks the end of the MIME message.
+\end{itemize}
+
+This message is readable by everybody; those who have S/MIME can also verify the signature.
+
+\subsection{Naming in S/MIME}
+
+A message has a \texttt{From:} and possibly a \texttt{Sender:}, but there is also an identity in the certificate, because a public key certificate contains the \textit{subject}. To be used for e-mail protection, the certificate must contain the e-mail address of its owner. The naming is used for:
+\begin{itemize}
+	\item \textbf{selecting the certificate} (e.g. the one of the receiver, to encrypt the key $K_M$);
+	\item \textbf{verifying the sender's address}, i.e. checking that the address in the message corresponds to the one certified in the certificate used for the signature.
+\end{itemize}
+
+\begin{itemize}
+	\item \textbf{S/MIMEv2} uses the \texttt{Email=} or \texttt{E=} fields in the DN (\textit{Distinguished Name}) of the X.509 certificate to report the e-mail address, but it is also possible to use the extension \textbf{\texttt{subjectAltName}} with \texttt{rfc822} encoding (this extension will be discussed when talking about PKI);
+	\item \textbf{S/MIMEv3} \textbf{mandates} the use of the \texttt{subjectAltName} extension with \texttt{rfc822} encoding, which clearly states the mail address associated to the public key.
+\end{itemize}
+
+
+\section{Client-server e-mail services}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 51, trim = 2.2cm 2.5cm 2.2cm 4.5cm, clip, width = 0.55\textwidth]{\slides}
+	\caption{Client-server e-mail services}
+	\label{fig:email-client-server-services}
+\end{figure}
+
+The last step is the pull protocols, by which the MUA downloads messages from the message store (the post office). The problems to address are (Figure~\ref{fig:email-client-server-services}):
+\begin{itemize}
+	\item \textbf{authentication of the user}, to avoid someone else reading our mail;
+	\item \textbf{authentication of the server}, to avoid a fake server giving us wrong mail;
+	\item \textbf{confidentiality and integrity} of the mail messages, both \textbf{on the server} and \textbf{while in transit}.
+\end{itemize}
+
+There is no single solution for everything, but different solutions:
+
+\begin{itemize}
+	\item \textbf{POP} (\textit{Post Office Protocol}):
+	      \begin{itemize}
+		      \item \textbf{POP-2} (RFC-937) and \textbf{POP-3} (RFC-1939): \textbf{user authentication by means of a password in clear} (!!!);
+		      \item \textbf{APOP}: user authentication via a \textbf{symmetric challenge-response};
+		      \item \textbf{K-POP}: \textbf{mutual authentication} by means of tickets (Kerberos).
+	      \end{itemize}
+	\item \textbf{IMAP} (\textit{Internet Mail Access Protocol}):
+	      \begin{itemize}
+		      \item username and password in clear as base mechanism;
+		      \item as an extension, it can use OTP, Kerberos or GSS-API (the generic API of Kerberos).
+	      \end{itemize}
+	\item to protect the transfer, \textbf{POP and IMAP are frequently used on top of TLS} (POP3S and IMAPS).
+\end{itemize}
+
+\subsection{POP-3 example}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[page = 53, trim = 2.3cm 1.5cm 2.4cm 3.9cm, clip, width = 0.50\textwidth]{\slides}
+	\caption{POP-3 example}
+	\label{fig:pop3-example}
+\end{figure}
+
+POP-3 is again a text protocol, so we can use \texttt{telnet} to connect to the POP server of the Politecnico on port 110 (Figure~\ref{fig:pop3-example}). In this case the responses are not numbers but explicit strings: \texttt{+OK} for positive and \texttt{-ERR} for negative answers.
+\begin{itemize}
+	\item \texttt{+OK POP3 server ready}: the server is ready;
+	\item \texttt{USER lioy}: the client gives its username, and the server asks for the password;
+	\item \texttt{PASS antonio}: the password is sent \textbf{in clear}. The server answers that the mailbox is \textbf{locked} (to avoid someone else accessing the same mail simultaneously) and ready;
+	\item \texttt{STAT}: the status command; the answer \texttt{+OK 2 320} says that there are 2 messages in the mailbox, for a total of 320 bytes. Then the user can download them, delete them, and so on;
+	\item \texttt{QUIT}: when finished, the connection is closed.
+\end{itemize}
+
+\begin{nota}{The banner and APOP}
+	The string between angle brackets in the first answer of the server (\texttt{<7831.84549@pop.polito.it>}) is a unique timestamp generated by the server. It is the challenge used by APOP: instead of \texttt{USER} and \texttt{PASS}, the client can send \texttt{APOP lioy} followed by the MD5 digest of the timestamp concatenated with the password, so that the password never travels on the network.
+\end{nota}
+
+\subsection{TLS for POP and IMAP (RFC-2595)}
+
+Nowadays these protocols tend to be used on top of TLS, as documented by RFC-2595 ``Using TLS with IMAP, POP3 and ACAP''. As for SMTP, the \textbf{communication channel is opened first}, and then the security characteristics are negotiated by means of a dedicated command:
+\begin{itemize}
+	\item \textbf{\texttt{STARTTLS}} for IMAP and ACAP (another protocol that we do not consider);
+	\item \textbf{\texttt{STLS}} for POP3.
+\end{itemize}
+
+However, this is an option, so:
+\begin{itemize}
+	\item client and server \textbf{must allow to be configured to reject authentication based on plain user and password};
+	\item the client \textbf{MUST compare the identity in the certificate with the identity of the server}: since TLS is used, there is server authentication.
+\end{itemize}
+
+\subsection{Separate ports for SSL/TLS?}
+
+There are two options: first create the TLS channel and then run POP3 or SMTP on top of it (using a separate port, e.g. \texttt{995/tcp} for POP3S and \texttt{993/tcp} for IMAPS), or open the normal channel and then transform it with \texttt{STARTTLS}/\texttt{STLS}. They are not equivalent: the use of separate ports is \textbf{discouraged by IETF}, for the following reasons:
+
+\begin{itemize}
+	\item they involve \textbf{different URLs} (e.g. \texttt{http} and \texttt{https});
+	\item they involve an \textbf{incorrect secure/insecure model}: if HTTPS is used but a 40-bit key is negotiated, is that ``S'' really secure? Not really. Conversely, is an application without TLS, but with strong authentication through SASL, insecure?
+	\item it is \textbf{not easy to implement ``use TLS if available''}: the client has to try to connect to the secure port and, if the connection fails, open another connection on the normal port. On the contrary, if the channel is opened and \texttt{STARTTLS} is refused by the other party, there is no need to reopen any connection: the client continues on the normal channel;
+	\item it \textbf{doubles the number of necessary ports}.
+\end{itemize}
+
+In the professor's view, however, separate ports also present some advantages:
+\begin{itemize}
+	\item it is \textbf{simple to filter traffic on packet-filter firewalls}: a packet filter can distinguish port 80 (not secure) from port 443 (secure), and if this is done for all protocols, there is an easy way to distinguish the potentially protected version of each protocol (see also the discussion of ``TLS then HTTP'' vs ``HTTP then TLS'' in the previous chapter);
+	\item if TLS is opened before the application protocol, it is possible to perform \textbf{TLS client authentication}, which replaces the bad username and password with something much stronger, and \textbf{does not expose the applications to attacks}: an unauthenticated attacker is stopped at the TLS level, before reaching the application.
+\end{itemize}
